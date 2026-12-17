@@ -1,0 +1,45 @@
+"use strict";
+
+window.FrescoUI = (() => {
+  const $ = (id) => document.getElementById(id);
+
+  class UIController {
+    constructor() {
+      this.overlay = $("overlay");
+      this.title = $("overlay-title");
+      this.eyebrow = $("overlay-eyebrow");
+      this.lead = $("overlay-lead");
+      this.instructions = $("instructions");
+      this.summary = $("summary");
+      this.primary = $("primary");
+      this.secondary = $("secondary");
+      this.score = $("score");
+      this.best = $("best");
+      this.time = $("time");
+      this.level = $("level");
+      this.parts = $("parts");
+      this.alerts = $("alerts");
+      this.width = $("width");
+      this.widthValue = $("width-value");
+      this.lock = $("lock");
+      this.pause = $("pause");
+      this.hint = $("hint");
+    }
+
+    sync(state) {
+      this.level.textContent = String(state.level);
+      this.score.textContent = String(state.score);
+      this.best.textContent = String(state.best);
+      this.time.textContent = `${Math.ceil(state.timeLeft)}s`;
+      this.parts.textContent = `${state.sorted} / ${state.settings.parts}`;
+      this.alerts.textContent = String(state.alerts);
+      this.width.value = String(state.caliper);
+      this.widthValue.textContent = `${state.caliper} units`;
+      this.lock.disabled = state.state !== "playing" || state.sorted >= state.settings.parts;
+      this.pause.disabled = !["playing", "paused"].includes(state.state);
+      this.pause.textContent = state.state === "paused" ? "Resume" : "Pause";
+    }
+  }
+
+  return { UIController };
+})();

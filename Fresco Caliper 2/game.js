@@ -1,0 +1,343 @@
+"use strict";
+    (() => {
+      const config = window.FrescoConfig;
+      const W = config.WIDTH, H = config.HEIGHT;
+      const LEVELS = config.LEVELS;
+      const LAST_LEVEL = Math.max(...Object.keys(LEVELS).map(Number));
+      const MOSAIC_WIDTHS = config.MOSAIC_WIDTHS;
+      const SCORE_KEY = config.SCORE_KEY;
+      const canvas = document.getElementById("game");
+      const renderer = new window.FrescoRenderer.Renderer(canvas);
+      renderer.initialize();
+      const ui = new window.FrescoUI.UIController();
+      window.addEventListener("resize", () => renderer.initialize());
+      let state = "title";
+      let level = 1, settings = LEVELS[level], partWidths = [];
+      let score = 0, levelStartScore = 0, best = readBest(), timeLeft = settings.time, sorted = 0;
+      let caliper = 14, dry = 0, noise = 0, alerts = 0, lastAdjustAt = -Infinity;
+      let currentTarget = MOSAIC_WIDTHS[0], playerX = 112, exiting = false, exitProgress = 0;
+      let transitionTime = 0, pendingLevel = 0;
+      let lastFrame = 0, elapsed = 0, message = "", messageTime = 0, particles = [];
+      let sentries = [];
+
+      function readBest() {
+        try { return Number(localStorage.getItem(SCORE_KEY)) || 0; }
+        catch (error) { console.warn("Could not read the saved high score.", error); return 0; }
+      }
+      function saveBest() {
+        if (score <= best) return;
+        best = score;
+        try { localStorage.setItem(SCORE_KEY, String(best)); }
+        catch (error) { console.warn("Could not save the high score.", error); }
+      }
+      function syncHud() {
+        ui.sync({
+          level,
+          score,
+          best,
+          timeLeft,
+          sorted,
+          settings,
+          alerts,
+          caliper,
+          state
+        });
+      }
+      function setMessage(text, duration = 1.1) { message = text; messageTime = duration; }
+
+      function startRun() {
+        score = 0;
+        loadLevel(1);
+      }
+      function loadLevel(nextLevel) {
+        level = nextLevel;
+        settings = LEVELS[level];
+        levelStartScore = score;
+        state = "playing";
+        transitionTime = 0; pendingLevel = 0;
+        timeLeft = settings.time; sorted = 0; caliper = 14;
+        partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
+        currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0;
+        lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0;
+        elapsed = 0;
+        sentries = settings.sentries.map((guard, index) => ({
+          ...guard, home: guard.x, alert: 0, heard: false, phase: index * 2
+        }));
+        particles = [];
+        ui.eyebrow.textContent = `✦ Shift ${level} · ${level === 1 ? "First Fresco" : level === 2 ? "Rising Challenge" : level === 3 ? "Upper Dome" : level === 4 ? "Louder Workshop" : "Grand Fresco"} ✦`;
+        ui.title.textContent = `Shift ${level}: ${["", "The First Fresco", "The Sentry Walk", "Mosaic Rush", "The Workshop Gets Louder", "The Grand Fresco"][level]}`;
+        ui.lead.textContent = `Sort ${settings.parts} mosaics with a ±${settings.tolerance} unit tolerance and reach the exit within ${settings.time} seconds.`;
+        ui.instructions.hidden = true;
+        ui.summary.hidden = true;
+        ui.primary.hidden = false;
+        ui.primary.textContent = "Begin Shift";
+        ui.secondary.hidden = true;
+        ui.overlay.hidden = true;
+        ui.hint.textContent = `Arrows or slider adjust the caliper · Space sorts · Click the exit when all ${settings.parts} are done`;
+        syncHud();
+      }
+      function showLoss(reason) {
+        if (state === "win" || state === "complete" || state === "loss" || state === "transition") return;
+        state = "loss";
+        exiting = false;
+        ui.eyebrow.textContent = "✦ Shift Over ✦";
+        ui.title.textContent = "Shift over";
+        ui.lead.textContent = reason;
+        saveBest();
+        ui.instructions.hidden = true;
+        ui.summary.hidden = true;
+        ui.primary.hidden = true;
+        ui.secondary.hidden = true;
+        transitionTime = 2;
+        ui.overlay.hidden = false;
+        syncHud();
+      }
+      function showTimeUp() {
+        if (state !== "playing") return;
+        state = "timeup";
+        exiting = false;
+        pendingLevel = level < LAST_LEVEL ? level + 1 : 0;
+        ui.eyebrow.textContent = "✦ Shift Over ✦";
+        ui.title.textContent = "Time Up";
+        ui.lead.textContent = level < LAST_LEVEL ? "The next shift is starting." : "Time ran out on the final shift.";
+        saveBest();
+        ui.instructions.hidden = true;
+        ui.summary.hidden = true;
+        ui.primary.hidden = true;
+        ui.secondary.hidden = true;
+        transitionTime = 2;
+        ui.overlay.hidden = false;
+        syncHud();
+      }
+      function showTransition() {
+        if (state !== "playing" || sorted < settings.parts || timeLeft <= 0) return;
+        score += Math.max(0, Math.floor(timeLeft)) * 2;
+        saveBest();
+        if (level === LAST_LEVEL) {
+          state = "win";
+          ui.eyebrow.textContent = "✦ Workshop Complete ✦";
+          ui.title.textContent = "Level 5 Complete";
+          ui.lead.textContent = `You completed all ${LAST_LEVEL} shifts and escaped the workshop.`;
+          ui.instructions.hidden = true;
+          ui.summary.hidden = false;
+          ui.summary.innerHTML = `<div><span>Final score</span><strong>${score}</strong></div><div><span>High score</span><strong>${best}</strong></div><div><span>Level reached</span><strong>${level}</strong></div>`;
+          ui.primary.hidden = false;
+          ui.primary.textContent = "Play Again";
+          ui.secondary.hidden = true;
+        } else {
+          pendingLevel = level + 1;
+          state = "transition";
+          ui.eyebrow.textContent = "✦ Shift Complete ✦";
+          ui.title.textContent = `Level ${level} Complete`;
+          ui.lead.textContent = "The next shift is ready.";
+          ui.instructions.hidden = true;
+          ui.summary.hidden = true;
+          ui.primary.hidden = true;
+          ui.secondary.hidden = true;
+          transitionTime = 2;
+        }
+        exiting = false;
+        ui.overlay.hidden = false;
+        syncHud();
+      }
+      function showPause() {
+        if (state === "playing") {
+          state = "paused";
+          ui.eyebrow.textContent = "✦ Shift Paused ✦";
+          ui.title.textContent = "Take a breath";
+          ui.lead.textContent = "The sentries are waiting. Resume when you are ready.";
+          ui.instructions.hidden = true; ui.summary.hidden = true;
+          ui.primary.textContent = "Resume Shift"; ui.overlay.hidden = false;
+        } else if (state === "paused") {
+          state = "playing"; ui.overlay.hidden = true;
+        }
+        syncHud();
+      }
+      function alertSentries(reason) {
+        let fresh = false;
+        for (const guard of sentries) {
+          guard.alert = Math.max(guard.alert, settings.alertDuration);
+          if (!guard.heard) { fresh = true; guard.heard = true; }
+        }
+        if (fresh) {
+          alerts++;
+          score -= 15;
+          noise = Math.min(100, noise + (reason === "wrong" ? settings.noise * 2 : settings.noise));
+          setMessage("SENTRIES ALERTED  -15", 1.5);
+          syncHud();
+        }
+      }
+      function adjust(delta, fromSlider = false) {
+        if (state !== "playing" || sorted >= settings.parts) return;
+        if (dry > 0) {
+          alertSentries("fast");
+          setMessage(`PLASTER DRYING  ${dry.toFixed(1)}s`, .8);
+          return;
+        }
+        const next = fromSlider ? Number(ui.width.value) : Math.max(8, Math.min(20, caliper + delta));
+        if (next === caliper) return;
+        caliper = next;
+        dry = settings.dryTime;
+        const quick = elapsed - lastAdjustAt < settings.quickWindow;
+        lastAdjustAt = elapsed;
+        noise = Math.min(100, noise + settings.noise);
+        const wrong = Math.abs(caliper - currentTarget) > settings.tolerance;
+        const heardNearby = sentries.some((guard) => Math.abs(guard.x - 505) <= settings.hearingRadius);
+        if (wrong || quick || heardNearby) alertSentries(quick ? "fast" : wrong ? "wrong" : "sound");
+        setMessage(quick ? "A hurried scrape rings out!" : "Lime plaster setting...", 1.0);
+        syncHud();
+      }
+      function lockPart() {
+        if (state !== "playing" || sorted >= settings.parts) return;
+        if (Math.abs(caliper - currentTarget) <= settings.tolerance) {
+          score += 10;
+          sorted++;
+          noise = Math.max(0, noise - 8);
+          setMessage("MOSAIC SET  +10", 1.0);
+          burst(200, 307, "#d5a548");
+          if (sorted < settings.parts) {
+            currentTarget = partWidths[sorted];
+            setMessage(`Next mosaic: ${currentTarget} units`, 1.2);
+          } else {
+            setMessage("ALL MOSAICS SORTED — REACH THE EXIT", 2);
+            ui.hint.textContent = "All mosaics sorted! Click the glowing exit at the far right of the walkway.";
+          }
+        } else {
+          setMessage("MISALIGNED — sentries heard the clatter", 1.2);
+          alertSentries("wrong");
+        }
+        syncHud();
+      }
+      function beginExit() {
+        if (state !== "playing" || sorted < settings.parts || exiting) return;
+        exiting = true; exitProgress = 0;
+        setMessage("Keep moving!", 1.2);
+      }
+      function restartCurrentLevel() {
+        score = levelStartScore;
+        loadLevel(level);
+      }
+      function burst(x, y, color) {
+        for (let i = 0; i < 13; i++) {
+          particles.push({ x, y, vx: (Math.random() - .5) * 100, vy: -30 - Math.random() * 85, life: .65 + Math.random() * .35, color });
+        }
+      }
+      function endAfterUpdate() {
+        if (timeLeft <= 0) { timeLeft = 0; showTimeUp(); return true; }
+        return false;
+      }
+      function update(dt) {
+        elapsed += dt;
+        if (state === "timeup") {
+          transitionTime -= dt;
+          if (transitionTime <= 0) {
+            if (pendingLevel) {
+              loadLevel(pendingLevel);
+            } else {
+              state = "complete";
+              ui.eyebrow.textContent = "✦ Workshop Complete ✦";
+              ui.title.textContent = "Time Up";
+              ui.lead.textContent = "Time ran out on the final shift.";
+              ui.instructions.hidden = true;
+              ui.summary.hidden = false;
+              ui.summary.innerHTML = `<div><span>Final score</span><strong>${score}</strong></div><div><span>High score</span><strong>${best}</strong></div><div><span>Level reached</span><strong>${level}</strong></div>`;
+              ui.primary.hidden = false;
+              ui.primary.textContent = "Play Again";
+              ui.secondary.hidden = true;
+              ui.overlay.hidden = false;
+              syncHud();
+            }
+          }
+          return;
+        }
+        if (state === "transition" || state === "loss") {
+          transitionTime -= dt;
+          if (transitionTime <= 0) {
+            if (state === "transition") loadLevel(pendingLevel);
+            else restartCurrentLevel();
+          }
+          return;
+        }
+        if (state !== "playing") return;
+        timeLeft -= dt;
+        if (endAfterUpdate()) return;
+        dry = Math.max(0, dry - dt);
+        noise = Math.max(0, noise - 6 * dt);
+        if (exiting) {
+          exitProgress += dt;
+          playerX = Math.min(870, playerX + 155 * dt);
+        }
+        if (exiting && playerX >= 850) { showTransition(); return; }
+        for (const guard of sentries) {
+          guard.phase += dt * 2;
+          if (guard.alert > 0) {
+            guard.alert = Math.max(0, guard.alert - dt);
+            const targetX = exiting ? playerX : 505;
+            const speed = exiting ? guard.speed * settings.chaseMultiplier : guard.speed * 1.05;
+            guard.x += Math.sign(targetX - guard.x) * speed * dt;
+            if (guard.alert === 0) guard.heard = false;
+            if (exiting && Math.abs(guard.x - playerX) < 30) { showLoss("A sentry caught you on the way to the exit."); return; }
+          } else {
+            guard.x += guard.direction * guard.speed * dt;
+            if (guard.x > 825 || guard.x < 130) guard.direction *= -1;
+            guard.x += Math.sin(guard.phase) * 3 * dt;
+          }
+        }
+        for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.life -= dt; }
+        particles = particles.filter((p) => p.life > 0);
+        if (messageTime > 0) messageTime -= dt;
+        syncHud();
+      }
+
+      function draw() {
+        renderer.draw({
+          state, level, settings, score, best, timeLeft, sorted, caliper, dry,
+          noise, alerts, elapsed, message, messageTime, particles, sentries,
+          playerX, currentTarget
+        });
+      }
+      function frame(now) {
+        const dt = Math.min(.05, lastFrame ? (now - lastFrame) / 1000 : 0);
+        lastFrame = now; update(dt); draw();
+        requestAnimationFrame(frame);
+      }
+      function canvasClick(event) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) * W / rect.width;
+        const y = (event.clientY - rect.top) * H / rect.height;
+        if (sorted === settings.parts && x > 845 && y > 165 && y < 300) beginExit();
+      }
+
+      ui.primary.addEventListener("click", () => {
+        if (state === "paused") { showPause(); return; }
+        if (state === "title" || state === "win" || state === "complete") startRun();
+      });
+      ui.secondary.addEventListener("click", () => {
+        if (state !== "complete") return;
+        if (level < LAST_LEVEL) { loadLevel(level + 1); return; }
+        state = "win";
+        ui.eyebrow.textContent = "✦ Workshop Complete ✦";
+        ui.title.textContent = "Shift complete";
+        ui.lead.textContent = `You completed all ${LAST_LEVEL} shifts and escaped the workshop.`;
+        ui.instructions.hidden = true;
+        ui.primary.textContent = "Play Again";
+        ui.secondary.hidden = true;
+        ui.overlay.hidden = false;
+        syncHud();
+      });
+      ui.width.addEventListener("input", () => adjust(0, true));
+      ui.lock.addEventListener("click", lockPart);
+      ui.pause.addEventListener("click", showPause);
+      canvas.addEventListener("pointerdown", canvasClick);
+      window.addEventListener("keydown", (event) => {
+        if (event.code === "Space") { event.preventDefault(); lockPart(); }
+        else if (event.key === "ArrowLeft") { event.preventDefault(); adjust(-1); }
+        else if (event.key === "ArrowRight") { event.preventDefault(); adjust(1); }
+        else if (event.key.toLowerCase() === "p" || event.key === "Escape") showPause();
+      });
+
+      ui.best.textContent = String(best);
+      syncHud();
+      requestAnimationFrame(frame);
+    })();
+  
