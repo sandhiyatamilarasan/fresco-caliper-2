@@ -47,7 +47,9 @@
     <section class="controls" aria-label="Caliper controls">
       <div class="width-control">
         <label for="width">Caliper width</label>
+        <button type="button" class="caliper-step" id="caliper-minus" aria-label="Decrease caliper width">−</button>
         <input id="width" type="range" min="8" max="20" step="1" value="14" aria-label="Caliper width, 8 to 20 units">
+        <button type="button" class="caliper-step" id="caliper-plus" aria-label="Increase caliper width">+</button>
         <output class="width-readout" id="width-value" for="width">14 units</output>
       </div>
       <div class="movement-controls" aria-label="Player movement">

@@ -22,6 +22,7 @@
       const movementKeys = new Set();
       let playerVelocity = 0;
       let touchTargetX = null;
+      let caliperVisual = 14;
 
       function readBest() {
         try { return Number(localStorage.getItem(SCORE_KEY)) || 0; }
@@ -63,6 +64,7 @@
         partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
         currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0;
         lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0;
+        caliperVisual = caliper;
         elapsed = 0;
         movementKeys.clear();
         playerVelocity = 0;
