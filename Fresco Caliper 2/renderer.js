@@ -29,35 +29,8 @@ window.FrescoRenderer = (() => {
     draw(state) {
       const ctx = this.ctx;
       const W = this.width, H = this.height;
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, "#eee5d3"); sky.addColorStop(.64, "#dfd0b6"); sky.addColorStop(1, "#c8ad83");
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-
-      ctx.save(); ctx.globalAlpha = .26;
-      for (let row = 0; row < 7; row++) {
-        for (let col = -1; col < 15; col++) {
-          const x = col * 78 + (row % 2) * 39, y = 44 + row * 53;
-          ctx.fillStyle = ["#ae7252", "#c49b58", "#79908a", "#b8aa85"][(row + col + 20) % 4];
-          ctx.fillRect(x, y, 72, 47);
-          ctx.strokeStyle = "rgba(89,62,42,.35)"; ctx.lineWidth = 2; ctx.strokeRect(x, y, 72, 47);
-        }
-      }
-      ctx.restore();
-
-      ctx.fillStyle = "rgba(72,49,32,.16)"; ctx.fillRect(0, 200, W, 9);
-      ctx.fillStyle = "#79583c"; ctx.fillRect(0, 270, W, 22);
-      ctx.fillStyle = "#a37b52"; ctx.fillRect(0, 270, W, 5);
-      ctx.strokeStyle = "rgba(49,31,20,.38)"; ctx.lineWidth = 3;
-      for (let x = 28; x < W; x += 95) {
-        ctx.beginPath(); ctx.moveTo(x, 270); ctx.lineTo(x, 243); ctx.stroke();
-      }
-      ctx.beginPath(); ctx.moveTo(20, 245); ctx.lineTo(940, 245); ctx.stroke();
-      ctx.fillStyle = "#593b28"; ctx.fillRect(0, 292, W, 11);
-      for (let x = 0; x < W; x += 66) {
-        ctx.fillStyle = x % 132 ? "#a77a4f" : "#b88e61"; ctx.fillRect(x, 303, 64, 18);
-        ctx.strokeStyle = "rgba(55,36,23,.32)"; ctx.strokeRect(x, 303, 64, 18);
-      }
-      ctx.fillStyle = "rgba(66,43,27,.25)"; ctx.fillRect(0, 322, W, 3);
+      this.drawDome(state);
+      this.drawScaffold();
 
       const open = state.sorted === state.settings.parts;
       ctx.save();
@@ -96,6 +69,189 @@ window.FrescoRenderer = (() => {
       if (state.state === "paused") {
         ctx.fillStyle = "rgba(35,25,18,.2)"; ctx.fillRect(0, 0, W, H);
       }
+    }
+
+    drawDome(state) {
+      const ctx = this.ctx, W = this.width, H = this.height;
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#d9b676");
+      sky.addColorStop(.38, "#b98b59");
+      sky.addColorStop(.72, "#7f5a3e");
+      sky.addColorStop(1, "#503521");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.globalAlpha = .92;
+      ctx.fillStyle = "#ad7e4d";
+      ctx.beginPath();
+      ctx.moveTo(0, 190);
+      ctx.quadraticCurveTo(480, -80, 960, 190);
+      ctx.lineTo(960, 280);
+      ctx.lineTo(0, 280);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(91,57,35,.44)";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(0, 190);
+      ctx.quadraticCurveTo(480, -80, 960, 190);
+      ctx.stroke();
+
+      ctx.lineWidth = 3;
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12;
+        const x = 70 + t * 820;
+        const apexOffset = Math.abs(t - .5) * 2;
+        const yTop = 190 - (1 - apexOffset * apexOffset) * 118;
+        ctx.beginPath();
+        ctx.moveTo(480, 168);
+        ctx.quadraticCurveTo(480 + (x - 480) * .48, yTop - 18, x, 242);
+        ctx.stroke();
+      }
+
+      ctx.lineWidth = 2;
+      for (let y = 72; y < 250; y += 31) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.quadraticCurveTo(480, y - 82 - Math.abs(y - 140) * .24, 960, y);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#c09a63";
+      ctx.beginPath();
+      ctx.arc(480, 86, 52, Math.PI, 0);
+      ctx.lineTo(532, 86);
+      ctx.lineTo(532, 166);
+      ctx.lineTo(428, 166);
+      ctx.lineTo(428, 86);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#70462f";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#5d7a7a";
+      ctx.beginPath();
+      ctx.arc(480, 92, 28, Math.PI, 0);
+      ctx.lineTo(508, 92);
+      ctx.lineTo(508, 165);
+      ctx.lineTo(452, 165);
+      ctx.lineTo(452, 92);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#d7b66f";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(79,64,41,.18)";
+      ctx.fillRect(0, 244, W, 86);
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalAlpha = .28;
+      ctx.fillStyle = "#f0cf89";
+      ctx.beginPath();
+      ctx.moveTo(480, 86);
+      ctx.lineTo(260, 285);
+      ctx.lineTo(352, 285);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(480, 86);
+      ctx.lineTo(608, 285);
+      ctx.lineTo(700, 285);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = "rgba(239,211,150,.38)";
+      for (let i = 0; i < 18; i++) {
+        const x = (i * 67 + 31) % W;
+        const baseY = 118 + (i * 29) % 145;
+        const y = baseY + Math.sin(state.elapsed * .55 + i) * 3;
+        ctx.beginPath();
+        ctx.arc(x, y, 1 + (i % 3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawScaffold() {
+      const ctx = this.ctx, W = this.width;
+
+      ctx.fillStyle = "#4a3020";
+      ctx.fillRect(0, 258, W, 20);
+      ctx.fillStyle = "#a17749";
+      ctx.fillRect(0, 258, W, 5);
+      ctx.fillStyle = "#c8a56b";
+      ctx.fillRect(0, 263, W, 3);
+
+      ctx.strokeStyle = "#5d3d26";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      for (let x = 28; x < W; x += 118) {
+        ctx.beginPath();
+        ctx.moveTo(x, 258);
+        ctx.lineTo(x - 18, 332);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + 90, 258);
+        ctx.lineTo(x + 108, 332);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "rgba(91,55,32,.8)";
+      ctx.lineWidth = 5;
+      for (let x = 20; x < W; x += 118) {
+        ctx.beginPath();
+        ctx.moveTo(x - 8, 291);
+        ctx.lineTo(x + 101, 318);
+        ctx.moveTo(x + 101, 291);
+        ctx.lineTo(x - 8, 318);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#44301f";
+      ctx.fillRect(0, 324, W, 16);
+      ctx.fillStyle = "#b18a58";
+      ctx.fillRect(0, 324, W, 5);
+
+      ctx.fillStyle = "#735038";
+      ctx.fillRect(0, 340, W, 200);
+      ctx.fillStyle = "#8f6b46";
+      ctx.fillRect(0, 340, W, 5);
+      ctx.fillStyle = "#3e2a1d";
+      ctx.fillRect(0, 527, W, 13);
+
+      ctx.save();
+      ctx.globalAlpha = .18;
+      ctx.strokeStyle = "#d2b17b";
+      ctx.lineWidth = 2;
+      for (let y = 352; y < 520; y += 28) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+      for (let x = 0; x < W; x += 64) {
+        ctx.beginPath();
+        ctx.moveTo(x, 340);
+        ctx.lineTo(x + 32, 540);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(74,44,28,.12)";
+      ctx.beginPath();
+      ctx.moveTo(0, 260);
+      ctx.lineTo(260, 260);
+      ctx.lineTo(115, 540);
+      ctx.lineTo(0, 540);
+      ctx.closePath();
+      ctx.fill();
     }
 
     drawMosaic(state) {

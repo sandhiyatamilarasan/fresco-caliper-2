@@ -56,6 +56,12 @@ High up on the scaffolding of a Renaissance dome workshop, glazed mosaic tiles r
 - `renderer.js` owns the 960 x 540 logical canvas and high-DPI initialization.
 - `game.js` owns gameplay state, updates, input, timers, and the animation loop.
 
+## Phase 3 Visuals
+
+- Detailed Renaissance dome shell, ribs, oculus, and workshop lighting.
+- Timber scaffold beams, diagonal braces, platforms, and lower workshop textures.
+- Animated atmospheric dust motes integrated with the existing canvas loop.
+
 ## How to Run Locally
 
 1. Clone or download this repository.
