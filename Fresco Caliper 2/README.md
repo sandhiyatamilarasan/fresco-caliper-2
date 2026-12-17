@@ -62,6 +62,12 @@ High up on the scaffolding of a Renaissance dome workshop, glazed mosaic tiles r
 - Timber scaffold beams, diagonal braces, platforms, and lower workshop textures.
 - Animated atmospheric dust motes integrated with the existing canvas loop.
 
+## Phase 4 Platforms
+
+- Central timber walkway with evenly spaced rails and plank divisions.
+- Four visually aligned sorting lanes beneath the scaffold walkway.
+- Matching lane markings, station labels, and colored sorting surfaces.
+
 ## How to Run Locally
 
 1. Clone or download this repository.

@@ -31,6 +31,8 @@ window.FrescoRenderer = (() => {
       const W = this.width, H = this.height;
       this.drawDome(state);
       this.drawScaffold();
+      this.drawCentralWalkway();
+      this.drawSortingLanes();
 
       const open = state.sorted === state.settings.parts;
       ctx.save();
@@ -40,9 +42,6 @@ window.FrescoRenderer = (() => {
       ctx.fillStyle = "#69452d"; ctx.fillRect(908, 235, 4, 4);
       ctx.fillStyle = "#3e2d20"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "center";
       ctx.fillText(open ? "EXIT" : "LOCKED", 897, 187); ctx.restore();
-
-      ctx.fillStyle = "rgba(46,34,24,.76)"; ctx.font = "bold 13px system-ui";
-      ctx.fillText("CENTRAL WALKWAY · SOUND CARRIES", 20, 226);
 
       state.sentries.forEach((guard, index) => this.drawGuard(guard, index));
       this.drawPlayer(state.playerX);
@@ -252,6 +251,132 @@ window.FrescoRenderer = (() => {
       ctx.lineTo(0, 540);
       ctx.closePath();
       ctx.fill();
+    }
+
+    drawCentralWalkway() {
+      const ctx = this.ctx;
+
+      ctx.fillStyle = "#7e5b3b";
+      ctx.fillRect(0, 260, 960, 64);
+      ctx.fillStyle = "#a98458";
+      ctx.fillRect(0, 260, 960, 7);
+      ctx.fillStyle = "#d1b478";
+      ctx.fillRect(0, 267, 960, 3);
+
+      ctx.save();
+      ctx.globalAlpha = .42;
+      ctx.fillStyle = "#4a321f";
+      for (let x = 0; x < 960; x += 96) {
+        ctx.fillRect(x, 260, 3, 64);
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "#5a3c27";
+      ctx.fillRect(0, 318, 960, 22);
+      ctx.fillStyle = "#b18a55";
+      ctx.fillRect(0, 318, 960, 5);
+
+      ctx.strokeStyle = "#5b3d27";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(18, 248);
+      ctx.lineTo(942, 248);
+      ctx.moveTo(18, 276);
+      ctx.lineTo(942, 276);
+      ctx.stroke();
+
+      ctx.lineWidth = 4;
+      for (let x = 18; x <= 942; x += 66) {
+        ctx.beginPath();
+        ctx.moveTo(x, 248);
+        ctx.lineTo(x, 276);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "rgba(46,34,24,.86)";
+      ctx.font = "bold 12px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText("CENTRAL WALKWAY · SOUND CARRIES", 480, 252);
+      ctx.textAlign = "left";
+    }
+
+    drawSortingLanes() {
+      const ctx = this.ctx;
+      const laneStarts = [118, 318, 518, 718];
+      const laneWidth = 124;
+
+      ctx.fillStyle = "#6f5035";
+      ctx.fillRect(88, 350, 784, 153);
+      ctx.fillStyle = "#9d7650";
+      ctx.fillRect(88, 350, 784, 7);
+
+      laneStarts.forEach((x, index) => {
+        const colors = ["#b95c43", "#d39a3f", "#668191", "#7e916b"];
+        ctx.save();
+        ctx.fillStyle = "rgba(54,37,24,.78)";
+        ctx.fillRect(x - 8, 357, laneWidth + 16, 137);
+
+        ctx.fillStyle = "rgba(239,220,175,.92)";
+        ctx.fillRect(x, 365, laneWidth, 34);
+        ctx.strokeStyle = "#68472f";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, 365, laneWidth, 34);
+
+        ctx.fillStyle = "#553827";
+        ctx.font = "bold 11px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(`LANE ${index + 1}`, x + laneWidth / 2, 387);
+
+        ctx.fillStyle = colors[index];
+        ctx.beginPath();
+        ctx.moveTo(x + laneWidth / 2 - 38, 405);
+        ctx.lineTo(x + laneWidth / 2 + 38, 405);
+        ctx.lineTo(x + laneWidth / 2 + 38, 446);
+        ctx.lineTo(x + laneWidth / 2 - 38, 446);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#4e3524";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,246,216,.72)";
+        ctx.fillRect(x + laneWidth / 2 - 27, 454, 54, 7);
+
+        ctx.fillStyle = "#ddc28a";
+        ctx.beginPath();
+        ctx.moveTo(x + laneWidth / 2 - 8, 419);
+        ctx.lineTo(x + laneWidth / 2, 411);
+        ctx.lineTo(x + laneWidth / 2 + 8, 419);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.fillStyle = "#4d3422";
+      ctx.fillRect(88, 497, 784, 14);
+      ctx.fillStyle = "#b99a66";
+      ctx.fillRect(88, 497, 784, 4);
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(222,194,138,.24)";
+      ctx.lineWidth = 2;
+      laneStarts.forEach((x) => {
+        ctx.beginPath();
+        ctx.moveTo(x - 14, 350);
+        ctx.lineTo(x - 14, 497);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + laneWidth + 14, 350);
+        ctx.lineTo(x + laneWidth + 14, 497);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(47,32,21,.9)";
+      ctx.font = "bold 10px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText("SORTING STATIONS", 480, 350);
+      ctx.textAlign = "left";
     }
 
     drawMosaic(state) {
