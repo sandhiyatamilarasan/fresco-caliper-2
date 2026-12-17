@@ -126,7 +126,7 @@
 
     .controls {
       display: grid;
-      grid-template-columns: minmax(180px, 1fr) auto auto;
+      grid-template-columns: minmax(180px, 1fr) auto auto auto;
       align-items: center;
       gap: 12px;
       margin-top: 12px;
@@ -142,6 +142,9 @@
     .control-hint { grid-column: 1 / -1; margin: -4px 0 0; color: var(--muted); font: 12px/1.4 system-ui, sans-serif; text-align: center; }
     .space-button { min-width: 150px; }
     .pause-button { color: var(--ink); background: #e4c78f; border-color: #77562d; }
+    .movement-controls { display: flex; gap: 6px; }
+    .movement-controls button { min-width: 54px; padding-inline: 10px; }
+    #exit { min-width: 92px; }
 
     @media (max-width: 700px) {
       body { padding: 10px; }
@@ -150,6 +153,7 @@
       .hud { width: 100%; justify-content: flex-start; }
       .stat { min-width: 66px; flex: 1; }
       .controls { grid-template-columns: 1fr 1fr; }
+      .movement-controls { grid-column: 1 / -1; justify-content: center; }
       .width-control { grid-column: 1 / -1; }
       .space-button, .pause-button { width: 100%; }
       .control-hint { grid-column: 1 / -1; }

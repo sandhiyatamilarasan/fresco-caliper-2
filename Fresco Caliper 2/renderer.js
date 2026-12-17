@@ -44,7 +44,7 @@ window.FrescoRenderer = (() => {
       ctx.fillText(open ? "EXIT" : "LOCKED", 897, 187); ctx.restore();
 
       state.sentries.forEach((guard, index) => this.drawGuard(guard, index));
-      this.drawPlayer(state.playerX);
+      this.drawPlayer(state.playerX, state.playerVelocity, state.elapsed);
       if (state.sorted < state.settings.parts) this.drawMosaic(state);
       this.drawCaliper(state);
 
@@ -420,9 +420,10 @@ window.FrescoRenderer = (() => {
       ctx.restore();
     }
 
-    drawPlayer(playerX) {
+    drawPlayer(playerX, velocity = 0, elapsed = 0) {
       const ctx = this.ctx;
-      ctx.save(); ctx.translate(playerX, 235);
+      const bob = Math.abs(velocity) > 8 ? Math.sin(elapsed * 10) * 2 : 0;
+      ctx.save(); ctx.translate(playerX, 235 + bob);
       ctx.fillStyle = "#b95742"; ctx.beginPath(); ctx.arc(0, -12, 9, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#385d5b"; ctx.fillRect(-8, -3, 16, 24);
       ctx.fillStyle = "#5b3928"; ctx.fillRect(-7, 21, 6, 11); ctx.fillRect(2, 21, 6, 11);

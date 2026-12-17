@@ -19,6 +19,9 @@
       let transitionTime = 0, pendingLevel = 0;
       let lastFrame = 0, elapsed = 0, message = "", messageTime = 0, particles = [];
       let sentries = [];
+      const movementKeys = new Set();
+      let playerVelocity = 0;
+      let touchTargetX = null;
 
       function readBest() {
         try { return Number(localStorage.getItem(SCORE_KEY)) || 0; }
@@ -40,7 +43,8 @@
           settings,
           alerts,
           caliper,
-          state
+          state,
+          exiting
         });
       }
       function setMessage(text, duration = 1.1) { message = text; messageTime = duration; }
@@ -60,6 +64,9 @@
         currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0;
         lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0;
         elapsed = 0;
+        movementKeys.clear();
+        playerVelocity = 0;
+        touchTargetX = null;
         sentries = settings.sentries.map((guard, index) => ({
           ...guard, home: guard.x, alert: 0, heard: false, phase: index * 2
         }));
@@ -265,7 +272,29 @@
         noise = Math.max(0, noise - 6 * dt);
         if (exiting) {
           exitProgress += dt;
-          playerX = Math.min(870, playerX + 155 * dt);
+          const desiredVelocity = 155;
+          playerVelocity += (desiredVelocity - playerVelocity) * Math.min(1, dt * 8);
+          playerX = Math.min(870, playerX + playerVelocity * dt);
+          touchTargetX = null;
+        } else {
+          let direction = 0;
+          if (movementKeys.has("a")) direction -= 1;
+          if (movementKeys.has("d")) direction += 1;
+
+          if (touchTargetX !== null) {
+            const distance = touchTargetX - playerX;
+            if (Math.abs(distance) < 3) {
+              touchTargetX = null;
+              direction = 0;
+            } else {
+              direction = Math.sign(distance);
+            }
+          }
+
+          const desiredVelocity = direction * 190;
+          playerVelocity += (desiredVelocity - playerVelocity) * Math.min(1, dt * 10);
+          if (direction === 0 && Math.abs(playerVelocity) < 1) playerVelocity = 0;
+          playerX = Math.max(112, Math.min(830, playerX + playerVelocity * dt));
         }
         if (exiting && playerX >= 850) { showTransition(); return; }
         for (const guard of sentries) {
@@ -293,7 +322,7 @@
         renderer.draw({
           state, level, settings, score, best, timeLeft, sorted, caliper, dry,
           noise, alerts, elapsed, message, messageTime, particles, sentries,
-          playerX, currentTarget
+          playerX, playerVelocity, currentTarget
         });
       }
       function frame(now) {
@@ -305,7 +334,11 @@
         const rect = canvas.getBoundingClientRect();
         const x = (event.clientX - rect.left) * W / rect.width;
         const y = (event.clientY - rect.top) * H / rect.height;
-        if (sorted === settings.parts && x > 845 && y > 165 && y < 300) beginExit();
+        if (sorted === settings.parts && x > 845 && y > 165 && y < 300) {
+          beginExit();
+        } else if (state === "playing" && !exiting && y >= 250 && y <= 324) {
+          touchTargetX = Math.max(112, Math.min(830, x));
+        }
       }
 
       ui.primary.addEventListener("click", () => {
@@ -328,13 +361,37 @@
       ui.width.addEventListener("input", () => adjust(0, true));
       ui.lock.addEventListener("click", lockPart);
       ui.pause.addEventListener("click", showPause);
+      ui.exit.addEventListener("click", beginExit);
+      ui.moveLeft.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        movementKeys.add("a");
+        ui.moveLeft.setPointerCapture?.(event.pointerId);
+      });
+      ui.moveRight.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        movementKeys.add("d");
+        ui.moveRight.setPointerCapture?.(event.pointerId);
+      });
+      const releaseMovement = (key) => () => movementKeys.delete(key);
+      ui.moveLeft.addEventListener("pointerup", releaseMovement("a"));
+      ui.moveLeft.addEventListener("pointercancel", releaseMovement("a"));
+      ui.moveRight.addEventListener("pointerup", releaseMovement("d"));
+      ui.moveRight.addEventListener("pointercancel", releaseMovement("d"));
       canvas.addEventListener("pointerdown", canvasClick);
       window.addEventListener("keydown", (event) => {
         if (event.code === "Space") { event.preventDefault(); lockPart(); }
         else if (event.key === "ArrowLeft") { event.preventDefault(); adjust(-1); }
         else if (event.key === "ArrowRight") { event.preventDefault(); adjust(1); }
+        else if (event.key.toLowerCase() === "a") { event.preventDefault(); movementKeys.add("a"); }
+        else if (event.key.toLowerCase() === "d") { event.preventDefault(); movementKeys.add("d"); }
+        else if (event.key.toLowerCase() === "e") { event.preventDefault(); beginExit(); }
         else if (event.key.toLowerCase() === "p" || event.key === "Escape") showPause();
       });
+      window.addEventListener("keyup", (event) => {
+        if (event.key.toLowerCase() === "a") movementKeys.delete("a");
+        if (event.key.toLowerCase() === "d") movementKeys.delete("d");
+      });
+      window.addEventListener("blur", () => movementKeys.clear());
 
       ui.best.textContent = String(best);
       syncHud();

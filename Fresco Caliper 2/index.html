@@ -50,6 +50,11 @@
         <input id="width" type="range" min="8" max="20" step="1" value="14" aria-label="Caliper width, 8 to 20 units">
         <output class="width-readout" id="width-value" for="width">14 units</output>
       </div>
+      <div class="movement-controls" aria-label="Player movement">
+        <button type="button" id="move-left" aria-label="Move left">← A</button>
+        <button type="button" id="move-right" aria-label="Move right">D →</button>
+        <button type="button" id="exit" disabled>Exit (E)</button>
+      </div>
       <button class="space-button" type="button" id="lock">Lock Mosaic (Space)</button>
       <button class="pause-button" type="button" id="pause">Pause</button>
       <p class="control-hint" id="hint">Arrows or slider adjust the caliper · Space sorts · Click the exit when all parts are done</p>

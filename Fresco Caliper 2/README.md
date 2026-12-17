@@ -68,6 +68,12 @@ High up on the scaffolding of a Renaissance dome workshop, glazed mosaic tiles r
 - Four visually aligned sorting lanes beneath the scaffold walkway.
 - Matching lane markings, station labels, and colored sorting surfaces.
 
+## Phase 5 Controls
+
+- Move the apprentice with `A` / `D` or the on-screen arrow buttons.
+- Use Left / Right arrows for caliper adjustment and Space to sort.
+- Select the exit with `E`, the Exit button, or the glowing canvas exit.
+
 ## How to Run Locally
 
 1. Clone or download this repository.

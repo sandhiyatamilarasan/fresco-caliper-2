@@ -24,6 +24,9 @@ window.FrescoUI = (() => {
       this.lock = $("lock");
       this.pause = $("pause");
       this.hint = $("hint");
+      this.moveLeft = $("move-left");
+      this.moveRight = $("move-right");
+      this.exit = $("exit");
     }
 
     sync(state) {
@@ -38,6 +41,7 @@ window.FrescoUI = (() => {
       this.lock.disabled = state.state !== "playing" || state.sorted >= state.settings.parts;
       this.pause.disabled = !["playing", "paused"].includes(state.state);
       this.pause.textContent = state.state === "paused" ? "Resume" : "Pause";
+      if (this.exit) this.exit.disabled = state.state !== "playing" || state.sorted < state.settings.parts || state.exiting;
     }
   }
 
