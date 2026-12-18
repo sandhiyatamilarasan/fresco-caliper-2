@@ -17,7 +17,7 @@
       let caliper = 14, dry = 0, noise = 0, alerts = 0, lastAdjustAt = -Infinity;
       let currentTarget = MOSAIC_WIDTHS[0], playerX = 112, exiting = false, exitProgress = 0;
       let transitionTime = 0, pendingLevel = 0;
-      let lastFrame = 0, elapsed = 0, message = "", messageTime = 0, particles = [];
+      let lastFrame = 0, elapsed = 0, message = "", messageTime = 0, measurementResult = "", particles = [];
       let sentries = [];
       const movementKeys = new Set();
       let playerVelocity = 0;
@@ -45,10 +45,17 @@
           alerts,
           caliper,
           state,
-          exiting
+          exiting,
+          currentTarget,
+          tolerance: settings.tolerance,
+          measurementResult
         });
       }
       function setMessage(text, duration = 1.1) { message = text; messageTime = duration; }
+      function getMeasurement() {
+        const difference = caliper - currentTarget;
+        return { difference, withinTolerance: Math.abs(difference) <= settings.tolerance };
+      }
 
       function startRun() {
         score = 0;
@@ -63,7 +70,7 @@
         timeLeft = settings.time; sorted = 0; caliper = 14;
         partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
         currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0;
-        lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0;
+        lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0; measurementResult = "";
         caliperVisual = caliper;
         elapsed = 0;
         movementKeys.clear();
@@ -185,12 +192,13 @@
         }
         const next = fromSlider ? Number(ui.width.value) : Math.max(8, Math.min(20, caliper + delta));
         if (next === caliper) return;
+        measurementResult = "";
         caliper = next;
         dry = settings.dryTime;
         const quick = elapsed - lastAdjustAt < settings.quickWindow;
         lastAdjustAt = elapsed;
         noise = Math.min(100, noise + settings.noise);
-        const wrong = Math.abs(caliper - currentTarget) > settings.tolerance;
+        const wrong = !getMeasurement().withinTolerance;
         const heardNearby = sentries.some((guard) => Math.abs(guard.x - 505) <= settings.hearingRadius);
         if (wrong || quick || heardNearby) alertSentries(quick ? "fast" : wrong ? "wrong" : "sound");
         setMessage(quick ? "A hurried scrape rings out!" : "Lime plaster setting...", 1.0);
@@ -198,21 +206,24 @@
       }
       function lockPart() {
         if (state !== "playing" || sorted >= settings.parts) return;
-        if (Math.abs(caliper - currentTarget) <= settings.tolerance) {
+        const measurement = getMeasurement();
+        if (measurement.withinTolerance) {
           score += 10;
           sorted++;
           noise = Math.max(0, noise - 8);
-          setMessage("MOSAIC SET  +10", 1.0);
+          measurementResult = "Correct — mosaic sorted for +10 points.";
+          setMessage("CORRECT — MOSAIC SET  +10", 1.0);
           burst(200, 307, "#d5a548");
           if (sorted < settings.parts) {
             currentTarget = partWidths[sorted];
-            setMessage(`Next mosaic: ${currentTarget} units`, 1.2);
           } else {
             setMessage("ALL MOSAICS SORTED — REACH THE EXIT", 2);
             ui.hint.textContent = "All mosaics sorted! Click the glowing exit at the far right of the walkway.";
           }
         } else {
-          setMessage("MISALIGNED — sentries heard the clatter", 1.2);
+          const direction = measurement.difference > 0 ? "too wide" : "too narrow";
+          measurementResult = `Incorrect — caliper is ${Math.abs(measurement.difference)} units ${direction}.`;
+          setMessage("INCORRECT — MISALIGNED", 1.2);
           alertSentries("wrong");
         }
         syncHud();

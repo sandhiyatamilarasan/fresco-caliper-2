@@ -380,7 +380,7 @@ window.FrescoRenderer = (() => {
     }
 
     drawMosaic(state) {
-      const ctx = this.ctx, x = 190, y = 338, width = 32 + state.currentTarget * 4.2;
+      const ctx = this.ctx, x = 190, y = 338, width = state.currentTarget * 8;
       ctx.save(); ctx.shadowColor = "rgba(51,37,27,.25)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
       this.roundedRect(x, y, width, 40, 4, "#b95742", "#763c2e"); ctx.restore();
       this.roundedRect(x + 5, y + 5, width - 10, 30, 2, "#c77b57", null);
@@ -391,7 +391,7 @@ window.FrescoRenderer = (() => {
     }
 
     drawCaliper(state) {
-      const ctx = this.ctx, centerX = 505, jawWidth = 55 + (state.caliper - 8) * 8;
+      const ctx = this.ctx, centerX = 505, jawWidth = state.caliper * 8;
       ctx.strokeStyle = "#6e442a"; ctx.lineWidth = 10; ctx.lineCap = "round";
       ctx.beginPath();
       ctx.moveTo(centerX - jawWidth / 2, 363); ctx.lineTo(centerX - jawWidth / 2, 424);

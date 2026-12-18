@@ -21,6 +21,10 @@ window.FrescoUI = (() => {
       this.alerts = $("alerts");
       this.width = $("width");
       this.widthValue = $("width-value");
+      this.measurementStatus = $("measurement-status");
+      this.measurementFeedback = $("measurement-feedback");
+      this.measurementDetails = $("measurement-details");
+      this.measurementResult = $("measurement-result");
       this.caliperMinus = $("caliper-minus");
       this.caliperPlus = $("caliper-plus");
       this.lock = $("lock");
@@ -41,6 +45,23 @@ window.FrescoUI = (() => {
       this.width.value = String(state.caliper);
       this.widthValue.textContent = `${state.caliper} units`;
       this.width.setAttribute("aria-valuetext", `${state.caliper} units`);
+      const difference = state.caliper - state.currentTarget;
+      const distance = Math.abs(difference);
+      const withinTolerance = distance <= state.tolerance;
+      const minimum = Math.max(8, state.currentTarget - state.tolerance);
+      const maximum = Math.min(20, state.currentTarget + state.tolerance);
+      const direction = difference === 0 ? "" : difference > 0 ? " too wide" : " too narrow";
+      const measurement = withinTolerance
+        ? `Within tolerance (±${state.tolerance} units) — ready to sort.`
+        : `Outside tolerance — adjust ${distance - state.tolerance} unit${distance - state.tolerance === 1 ? "" : "s"} ${difference > 0 ? "narrower" : "wider"}.`;
+      this.measurementFeedback.textContent = measurement;
+      this.measurementDetails.textContent = `Incoming mosaic: ${state.currentTarget} units · Caliper: ${state.caliper} units · Difference: ${distance} units${direction} · Acceptable: ${minimum}–${maximum} units`;
+      this.measurementStatus.dataset.state = withinTolerance ? "correct" : "incorrect";
+      this.measurementResult.hidden = !state.measurementResult;
+      this.measurementResult.textContent = state.measurementResult;
+      this.measurementResult.dataset.result = state.measurementResult
+        ? state.measurementResult.startsWith("Correct") ? "correct" : "incorrect"
+        : "";
       if (this.caliperMinus) this.caliperMinus.disabled = state.state !== "playing" || state.caliper <= 8 || state.dry > 0;
       if (this.caliperPlus) this.caliperPlus.disabled = state.state !== "playing" || state.caliper >= 20 || state.dry > 0;
       this.lock.disabled = state.state !== "playing" || state.sorted >= state.settings.parts;
