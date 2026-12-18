@@ -35,6 +35,7 @@
       const movementKeys = new Set();
       let playerVelocity = 0;
       let touchTargetX = null;
+      let caliperDrag = null, caliperWheelRemainder = 0;
       let caliperVisual = 14;
 
       function createMosaicParts(widths) {
@@ -59,6 +60,7 @@
         catch (error) { console.warn("Could not save the high score.", error); }
       }
       function syncHud() {
+        const displayedCaliper = caliperDrag ? caliperDrag.preview : caliper;
         ui.sync({
           level,
           score,
@@ -67,7 +69,7 @@
           sorted,
           settings,
           alerts,
-          caliper,
+          caliper: displayedCaliper,
           dry,
           state,
           exiting,
@@ -188,6 +190,7 @@
         sortedParts = [];
         movingParts = [];
         currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0;
+        caliperDrag = null; caliperWheelRemainder = 0;
         lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0; measurementResult = "";
         caliperVisual = caliper;
         elapsed = 0;
@@ -207,7 +210,7 @@
         ui.primary.textContent = "Begin Shift";
         ui.secondary.hidden = true;
         ui.overlay.hidden = true;
-        ui.hint.textContent = `←/→/↑/↓ or +/− adjust · A/D move · Space sort · E exit · P/Esc pause`;
+        ui.hint.textContent = `Drag/wheel caliper · click crossbar to sort · arrows/+− adjust · A/D move · E exit · P/Esc pause`;
         syncHud();
       }
       function showLoss(reason) {
@@ -276,6 +279,7 @@
       }
       function showPause() {
         if (state === "playing") {
+          if (caliperDrag) cancelCaliperDrag();
           state = "paused";
           ui.eyebrow.textContent = "✦ Shift Paused ✦";
           ui.title.textContent = "Take a breath";
@@ -302,6 +306,7 @@
         }
       }
       function adjust(delta, fromSlider = false) {
+        if (caliperDrag) cancelCaliperDrag();
         if (state !== "playing" || sorted >= settings.parts) return;
         if (dry > 0) {
           alertSentries("fast");
@@ -323,6 +328,7 @@
         syncHud();
       }
       function lockPart() {
+        if (caliperDrag) cancelCaliperDrag();
         if (state !== "playing" || sorted >= settings.parts) return;
         const measurement = getMeasurement();
         if (measurement.withinTolerance) {
@@ -460,8 +466,9 @@
       }
 
       function draw() {
+        const displayedCaliper = caliperDrag ? caliperDrag.preview : caliper;
         renderer.draw({
-          state, level, settings, score, best, timeLeft, sorted, caliper, dry,
+          state, level, settings, score, best, timeLeft, sorted, caliper: displayedCaliper, dry,
           noise, alerts, elapsed, message, messageTime, particles, sentries,
           playerX, playerVelocity, currentTarget,
           currentPart: mosaicParts[sorted], sortedParts, movingParts
@@ -472,15 +479,111 @@
         lastFrame = now; update(dt); draw();
         requestAnimationFrame(frame);
       }
-      function canvasClick(event) {
+      function canvasPoint(event) {
         const rect = canvas.getBoundingClientRect();
-        const x = (event.clientX - rect.left) * W / rect.width;
-        const y = (event.clientY - rect.top) * H / rect.height;
+        return {
+          x: (event.clientX - rect.left) * W / rect.width,
+          y: (event.clientY - rect.top) * H / rect.height
+        };
+      }
+      function isCaliperHit(point) {
+        return point.y >= 356 && point.y <= 426
+          && Math.abs(point.x - 505) <= caliper * 4 + 12;
+      }
+      function canvasClick(event, point = canvasPoint(event)) {
+        const { x, y } = point;
         if (sorted === settings.parts && x > 845 && y > 165 && y < 300) {
           beginExit();
         } else if (state === "playing" && !exiting && y >= 250 && y <= 324) {
           touchTargetX = Math.max(112, Math.min(830, x));
         }
+      }
+      function canvasPointerDown(event) {
+        if (event.button !== 0 || caliperDrag) return;
+        const point = canvasPoint(event);
+        if (state !== "playing" || exiting || sorted >= settings.parts || !isCaliperHit(point)) {
+          canvasClick(event, point);
+          return;
+        }
+        event.preventDefault();
+        if (point.y >= 414) {
+          lockPart();
+          return;
+        }
+        const side = point.x < 505 ? -1 : 1;
+        if (dry > 0) {
+          adjust(side);
+          return;
+        }
+        caliperDrag = {
+          pointerId: event.pointerId,
+          startX: point.x,
+          startWidth: caliper,
+          preview: caliper,
+          side,
+          moved: false
+        };
+        measurementResult = "";
+        canvas.style.cursor = "ew-resize";
+        canvas.setPointerCapture?.(event.pointerId);
+        syncHud();
+      }
+      function canvasPointerMove(event) {
+        const point = canvasPoint(event);
+        if (!caliperDrag || event.pointerId !== caliperDrag.pointerId) {
+          const canAdjustCaliper = state === "playing" && !exiting && sorted < settings.parts;
+          canvas.style.cursor = canAdjustCaliper && isCaliperHit(point) ? point.y >= 414 ? "pointer" : "ew-resize" : "";
+          if (!isCaliperHit(point)) caliperWheelRemainder = 0;
+          return;
+        }
+        event.preventDefault();
+        const distance = point.x - caliperDrag.startX;
+        caliperDrag.moved = caliperDrag.moved || Math.abs(distance) >= 3;
+        if (!caliperDrag.moved) return;
+        const steps = Math.round(distance * caliperDrag.side / 4);
+        const preview = Math.max(config.MIN_CALIPER, Math.min(config.MAX_CALIPER, caliperDrag.startWidth + steps));
+        if (preview === caliperDrag.preview) return;
+        caliperDrag.preview = preview;
+        syncHud();
+      }
+      function finishCaliperDrag(event, commit) {
+        if (!caliperDrag || event.pointerId !== caliperDrag.pointerId) return;
+        const drag = caliperDrag;
+        caliperDrag = null;
+        canvas.style.cursor = "";
+        if (commit) {
+          const target = drag.moved ? drag.preview : Math.max(config.MIN_CALIPER, Math.min(config.MAX_CALIPER, caliper + drag.side));
+          const delta = target - caliper;
+          if (delta) adjust(delta);
+          else syncHud();
+        } else {
+          syncHud();
+        }
+      }
+      function canvasWheel(event) {
+        const point = canvasPoint(event);
+        if (state !== "playing" || exiting || sorted >= settings.parts || !isCaliperHit(point) || caliperDrag) {
+          caliperWheelRemainder = 0;
+          return;
+        }
+        event.preventDefault();
+        if (dry > 0) {
+          caliperWheelRemainder = 0;
+          setMessage(`PLASTER DRYING  ${dry.toFixed(1)}s`, .8);
+          return;
+        }
+        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? H : 1;
+        caliperWheelRemainder += event.deltaY * scale;
+        const steps = Math.trunc(caliperWheelRemainder / 100);
+        if (!steps) return;
+        caliperWheelRemainder -= steps * 100;
+        adjust(-steps);
+      }
+      function cancelCaliperDrag() {
+        if (!caliperDrag) return;
+        caliperDrag = null;
+        canvas.style.cursor = "";
+        syncHud();
       }
 
       ui.primary.addEventListener("click", () => {
@@ -519,7 +622,15 @@
       ui.moveLeft.addEventListener("pointercancel", releaseMovement("a"));
       ui.moveRight.addEventListener("pointerup", releaseMovement("d"));
       ui.moveRight.addEventListener("pointercancel", releaseMovement("d"));
-      canvas.addEventListener("pointerdown", canvasClick);
+      canvas.addEventListener("pointerdown", canvasPointerDown);
+      canvas.addEventListener("pointermove", canvasPointerMove);
+      canvas.addEventListener("pointerup", (event) => finishCaliperDrag(event, true));
+      canvas.addEventListener("pointercancel", (event) => finishCaliperDrag(event, false));
+      canvas.addEventListener("lostpointercapture", (event) => finishCaliperDrag(event, false));
+      canvas.addEventListener("pointerleave", () => {
+        if (!caliperDrag) canvas.style.cursor = "";
+      });
+      canvas.addEventListener("wheel", canvasWheel, { passive: false });
       window.addEventListener("keydown", (event) => {
         if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
         const key = event.key.toLowerCase();
@@ -562,7 +673,10 @@
         if (event.key.toLowerCase() === "a") movementKeys.delete("a");
         if (event.key.toLowerCase() === "d") movementKeys.delete("d");
       });
-      window.addEventListener("blur", () => movementKeys.clear());
+      window.addEventListener("blur", () => {
+        movementKeys.clear();
+        cancelCaliperDrag();
+      });
 
       ui.best.textContent = String(best);
       syncHud();
