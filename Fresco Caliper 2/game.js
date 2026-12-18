@@ -5,6 +5,8 @@
       const LEVELS = config.LEVELS;
       const LAST_LEVEL = Math.max(...Object.keys(LEVELS).map(Number));
       const MOSAIC_WIDTHS = config.MOSAIC_WIDTHS;
+      const SORT_LANES = config.SORT_LANES;
+      const LANE_LAYOUT = config.SORT_LANE_LAYOUT;
       const MOSAIC_PALETTES = [
         { base: "#9f4d3e", glaze: "#c47858", accent: "#f0d4a0" },
         { base: "#a7772e", glaze: "#d4ad58", accent: "#f4e3b4" },
@@ -23,6 +25,7 @@
       let state = "title";
       let level = 1, settings = LEVELS[level], partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
       let mosaicParts = createMosaicParts(partWidths), sortedParts = [];
+      let movingParts = [];
       let score = 0, levelStartScore = 0, best = readBest(), timeLeft = settings.time, sorted = 0;
       let caliper = 14, dry = 0, noise = 0, alerts = 0, lastAdjustAt = -Infinity;
       let currentTarget = MOSAIC_WIDTHS[0], playerX = 112, exiting = false, exitProgress = 0;
@@ -77,6 +80,36 @@
         const difference = caliper - currentTarget;
         return { difference, withinTolerance: Math.abs(difference) <= settings.tolerance };
       }
+      function createPartTransfer(part) {
+        const laneIndex = SORT_LANES.findIndex((lane) => part.width >= lane.min && part.width <= lane.max);
+        if (laneIndex < 0) throw new RangeError(`No sorting lane accepts mosaic width ${part.width}.`);
+        const lane = SORT_LANES[laneIndex];
+        const slotIndex = sortedParts.filter((sortedPart) => sortedPart.width >= lane.min && sortedPart.width <= lane.max).length;
+        const column = slotIndex % 2;
+        const row = Math.floor(slotIndex / 2);
+        const targetX = LANE_LAYOUT.starts[laneIndex] + LANE_LAYOUT.firstColumnCenter + column * LANE_LAYOUT.columnStep;
+        const targetY = LANE_LAYOUT.firstTileY + row * LANE_LAYOUT.rowStep + LANE_LAYOUT.tileHeight / 2;
+        const startY = LANE_LAYOUT.sourceY + part.height / 2;
+        const distance = Math.hypot(targetX - LANE_LAYOUT.sourceX, targetY - startY);
+        return {
+          part,
+          laneIndex,
+          slotIndex,
+          progress: 0,
+          delay: movingParts.length * LANE_LAYOUT.launchSpacing,
+          duration: Math.max(LANE_LAYOUT.minimumTravelTime, distance / LANE_LAYOUT.speed)
+        };
+      }
+      function updatePartTransfers(dt) {
+        for (const transfer of movingParts) {
+          if (transfer.delay > 0) {
+            transfer.delay = Math.max(0, transfer.delay - dt);
+          } else {
+            transfer.progress = Math.min(1, transfer.progress + dt / transfer.duration);
+          }
+        }
+        movingParts = movingParts.filter((transfer) => transfer.progress < 1);
+      }
 
       function startRun() {
         score = 0;
@@ -92,6 +125,7 @@
         partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
         mosaicParts = createMosaicParts(partWidths);
         sortedParts = [];
+        movingParts = [];
         currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0;
         lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0; measurementResult = "";
         caliperVisual = caliper;
@@ -232,7 +266,9 @@
         const measurement = getMeasurement();
         if (measurement.withinTolerance) {
           score += 10;
-          sortedParts.push(mosaicParts[sorted]);
+          const part = mosaicParts[sorted];
+          movingParts.push(createPartTransfer(part));
+          sortedParts.push(part);
           sorted++;
           noise = Math.max(0, noise - 8);
           measurementResult = "Correct — mosaic sorted for +10 points.";
@@ -295,6 +331,7 @@
           return;
         }
         if (state === "transition" || state === "loss") {
+          if (state === "transition") updatePartTransfers(dt);
           transitionTime -= dt;
           if (transitionTime <= 0) {
             if (state === "transition") loadLevel(pendingLevel);
@@ -305,6 +342,7 @@
         if (state !== "playing") return;
         timeLeft -= dt;
         if (endAfterUpdate()) return;
+        updatePartTransfers(dt);
         dry = Math.max(0, dry - dt);
         noise = Math.max(0, noise - 6 * dt);
         if (exiting) {
@@ -360,7 +398,7 @@
           state, level, settings, score, best, timeLeft, sorted, caliper, dry,
           noise, alerts, elapsed, message, messageTime, particles, sentries,
           playerX, playerVelocity, currentTarget,
-          currentPart: mosaicParts[sorted], sortedParts
+          currentPart: mosaicParts[sorted], sortedParts, movingParts
         });
       }
       function frame(now) {

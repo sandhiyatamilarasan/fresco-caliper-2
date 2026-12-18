@@ -24,5 +24,20 @@ window.FrescoConfig = Object.freeze({
     Object.freeze({ min: 11, max: 13 }),
     Object.freeze({ min: 14, max: 16 }),
     Object.freeze({ min: 17, max: 20 })
-  ])
+  ]),
+  SORT_LANE_LAYOUT: Object.freeze({
+    starts: Object.freeze([118, 318, 518, 718]),
+    width: 124,
+    tileScale: 2.1,
+    tileHeight: 20,
+    firstColumnCenter: 34,
+    columnStep: 56,
+    firstTileY: 407,
+    rowStep: 27,
+    sourceX: 505,
+    sourceY: 276,
+    speed: 460,
+    minimumTravelTime: .45,
+    launchSpacing: .12
+  })
 });

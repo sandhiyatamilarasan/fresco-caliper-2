@@ -8,6 +8,7 @@ window.FrescoRenderer = (() => {
       this.width = window.FrescoConfig.WIDTH;
       this.height = window.FrescoConfig.HEIGHT;
       this.lanes = window.FrescoConfig.SORT_LANES;
+      this.laneLayout = window.FrescoConfig.SORT_LANE_LAYOUT;
     }
 
     initialize() {
@@ -47,6 +48,7 @@ window.FrescoRenderer = (() => {
       state.sentries.forEach((guard, index) => this.drawGuard(guard, index));
       this.drawPlayer(state.playerX, state.playerVelocity, state.elapsed);
       if (state.sorted < state.settings.parts) this.drawMosaic(state);
+      this.drawMovingMosaics(state);
       this.drawCaliper(state);
 
       ctx.fillStyle = "rgba(55,38,25,.75)"; ctx.fillRect(24, 28, 180, 36);
@@ -303,8 +305,10 @@ window.FrescoRenderer = (() => {
 
     drawSortingLanes(state) {
       const ctx = this.ctx;
-      const laneStarts = [118, 318, 518, 718];
-      const laneWidth = 124;
+      const layout = this.laneLayout;
+      const laneStarts = layout.starts;
+      const laneWidth = layout.width;
+      const movingIds = new Set(state.movingParts.map((transfer) => transfer.part.id));
 
       ctx.fillStyle = "#6f5035";
       ctx.fillRect(88, 350, 784, 153);
@@ -313,7 +317,8 @@ window.FrescoRenderer = (() => {
 
       laneStarts.forEach((x, index) => {
         const lane = this.lanes[index];
-        const parts = state.sortedParts.filter((part) => part.width >= lane.min && part.width <= lane.max);
+        const laneParts = state.sortedParts.filter((part) => part.width >= lane.min && part.width <= lane.max);
+        const parkedParts = laneParts.filter((part) => !movingIds.has(part.id));
         ctx.save();
         ctx.fillStyle = "rgba(54,37,24,.78)";
         ctx.fillRect(x - 8, 357, laneWidth + 16, 137);
@@ -327,19 +332,21 @@ window.FrescoRenderer = (() => {
         ctx.fillStyle = "#553827";
         ctx.font = "bold 10px system-ui";
         ctx.textAlign = "center";
-        ctx.fillText(`${lane.min}–${lane.max} units · ${parts.length}`, x + laneWidth / 2, 387);
+        ctx.fillText(`${lane.min}–${lane.max} units · ${laneParts.length}`, x + laneWidth / 2, 387);
 
-        if (parts.length === 0) {
+        if (laneParts.length === 0) {
           ctx.fillStyle = "rgba(239,220,175,.72)";
           ctx.font = "italic 11px Georgia";
           ctx.fillText("Awaiting mosaics", x + laneWidth / 2, 445);
         } else {
-          parts.forEach((part, partIndex) => {
-            const column = partIndex % 2;
-            const row = Math.floor(partIndex / 2);
-            const tileWidth = part.width * 2.1;
-            const tileX = x + 8 + column * 56 + (52 - tileWidth) / 2;
-            this.drawTile(part, tileX, 407 + row * 27, tileWidth, 20, String(part.width));
+          parkedParts.forEach((part) => {
+            const slotIndex = laneParts.indexOf(part);
+            const column = slotIndex % 2;
+            const row = Math.floor(slotIndex / 2);
+            const tileWidth = part.width * layout.tileScale;
+            const tileX = x + layout.firstColumnCenter + column * layout.columnStep - tileWidth / 2;
+            const tileY = layout.firstTileY + row * layout.rowStep;
+            this.drawTile(part, tileX, tileY, tileWidth, layout.tileHeight, String(part.width));
           });
         }
         ctx.restore();
@@ -374,15 +381,35 @@ window.FrescoRenderer = (() => {
 
     drawMosaic(state) {
       const part = state.currentPart;
-      if (!part) return;
-      const ctx = this.ctx, width = part.width * 8, height = part.height;
-      const x = 505 - width / 2, y = 276;
+      if (!part || state.movingParts.some((transfer) => transfer.progress < .18)) return;
+      const ctx = this.ctx, layout = this.laneLayout, width = part.width * 8, height = part.height;
+      const x = layout.sourceX - width / 2, y = layout.sourceY;
       this.drawTile(part, x, y, width, height);
       ctx.fillStyle = "#38291e";
       ctx.font = "bold 13px Georgia";
       ctx.textAlign = "center";
-      ctx.fillText(`INCOMING · ${part.width} units`, 505, y + height + 18);
+      ctx.fillText(`INCOMING · ${part.width} units`, layout.sourceX, y + height + 18);
       ctx.textAlign = "left";
+    }
+
+    drawMovingMosaics(state) {
+      const layout = this.laneLayout;
+      for (const transfer of state.movingParts) {
+        const { part, laneIndex, slotIndex, progress } = transfer;
+        const column = slotIndex % 2;
+        const row = Math.floor(slotIndex / 2);
+        const targetX = layout.starts[laneIndex] + layout.firstColumnCenter + column * layout.columnStep;
+        const targetY = layout.firstTileY + row * layout.rowStep + layout.tileHeight / 2;
+        const startY = layout.sourceY + part.height / 2;
+        const eased = progress < .5
+          ? 4 * progress * progress * progress
+          : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+        const centerX = layout.sourceX + (targetX - layout.sourceX) * eased;
+        const centerY = startY + (targetY - startY) * eased;
+        const width = part.width * (8 + (layout.tileScale - 8) * eased);
+        const height = part.height + (layout.tileHeight - part.height) * eased;
+        this.drawTile(part, centerX - width / 2, centerY - height / 2, width, height, String(part.width));
+      }
     }
 
     drawTile(part, x, y, width, height, label = "") {
