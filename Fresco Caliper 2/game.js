@@ -26,7 +26,7 @@
       let level = 1, settings = LEVELS[level], partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
       let mosaicParts = createMosaicParts(partWidths), sortedParts = [];
       let movingParts = [];
-      let score = 0, levelStartScore = 0, best = readBest(), timeLeft = settings.time, sorted = 0;
+      let score = 0, levelStartScore = 0, best = readBest(), timeLeft = settings.time, sorted = 0, sortAttempts = 0;
       let caliper = 14, dry = 0, noise = 0, alerts = 0, lastAdjustAt = -Infinity;
       let currentTarget = MOSAIC_WIDTHS[0], playerX = 112, exiting = false, exitProgress = 0;
       let transitionTime = 0, pendingLevel = 0;
@@ -67,6 +67,8 @@
           best,
           timeLeft,
           sorted,
+          sortAttempts,
+          lastLevel: LAST_LEVEL,
           settings,
           alerts,
           caliper: displayedCaliper,
@@ -184,7 +186,7 @@
         levelStartScore = score;
         state = "playing";
         transitionTime = 0; pendingLevel = 0;
-        timeLeft = settings.time; sorted = 0; caliper = 14;
+        timeLeft = settings.time; sorted = 0; sortAttempts = 0; caliper = 14;
         partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
         mosaicParts = createMosaicParts(partWidths);
         sortedParts = [];
@@ -330,6 +332,7 @@
       function lockPart() {
         if (caliperDrag) cancelCaliperDrag();
         if (state !== "playing" || sorted >= settings.parts) return;
+        sortAttempts++;
         const measurement = getMeasurement();
         if (measurement.withinTolerance) {
           score += 10;

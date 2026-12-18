@@ -17,6 +17,7 @@ window.FrescoUI = (() => {
       this.best = $("best");
       this.time = $("time");
       this.level = $("level");
+      this.accuracy = $("accuracy");
       this.parts = $("parts");
       this.alerts = $("alerts");
       this.width = $("width");
@@ -36,10 +37,20 @@ window.FrescoUI = (() => {
     }
 
     sync(state) {
-      this.level.textContent = String(state.level);
+      this.level.textContent = `${state.level} / ${state.lastLevel}`;
       this.score.textContent = String(state.score);
       this.best.textContent = String(state.best);
       this.time.textContent = `${Math.ceil(state.timeLeft)}s`;
+      const accuracy = state.sortAttempts
+        ? Math.round((state.sorted / state.sortAttempts) * 100)
+        : null;
+      this.accuracy.textContent = accuracy === null ? "—" : `${accuracy}%`;
+      this.accuracy.setAttribute(
+        "aria-label",
+        accuracy === null
+          ? "Sorting accuracy: no attempts yet"
+          : `Sorting accuracy: ${accuracy} percent, ${state.sorted} correct out of ${state.sortAttempts} attempts this level`
+      );
       this.parts.textContent = `${state.sorted} / ${state.settings.parts}`;
       this.alerts.textContent = String(state.alerts);
       this.width.value = String(state.caliper);
