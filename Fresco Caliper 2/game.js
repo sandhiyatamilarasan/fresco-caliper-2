@@ -5,6 +5,15 @@
       const LEVELS = config.LEVELS;
       const LAST_LEVEL = Math.max(...Object.keys(LEVELS).map(Number));
       const MOSAIC_WIDTHS = config.MOSAIC_WIDTHS;
+      const MOSAIC_PALETTES = [
+        { base: "#9f4d3e", glaze: "#c47858", accent: "#f0d4a0" },
+        { base: "#a7772e", glaze: "#d4ad58", accent: "#f4e3b4" },
+        { base: "#496b76", glaze: "#7296a0", accent: "#d9e3ca" },
+        { base: "#61734c", glaze: "#96a273", accent: "#e6d5aa" },
+        { base: "#744b56", glaze: "#a16a6e", accent: "#e6c997" },
+        { base: "#8a7251", glaze: "#b69a6b", accent: "#efe0bd" }
+      ];
+      const MOSAIC_PATTERNS = ["vein", "diamond", "cross", "sun"];
       const SCORE_KEY = config.SCORE_KEY;
       const canvas = document.getElementById("game");
       const renderer = new window.FrescoRenderer.Renderer(canvas);
@@ -12,7 +21,8 @@
       const ui = new window.FrescoUI.UIController();
       window.addEventListener("resize", () => renderer.initialize());
       let state = "title";
-      let level = 1, settings = LEVELS[level], partWidths = [];
+      let level = 1, settings = LEVELS[level], partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
+      let mosaicParts = createMosaicParts(partWidths), sortedParts = [];
       let score = 0, levelStartScore = 0, best = readBest(), timeLeft = settings.time, sorted = 0;
       let caliper = 14, dry = 0, noise = 0, alerts = 0, lastAdjustAt = -Infinity;
       let currentTarget = MOSAIC_WIDTHS[0], playerX = 112, exiting = false, exitProgress = 0;
@@ -23,6 +33,17 @@
       let playerVelocity = 0;
       let touchTargetX = null;
       let caliperVisual = 14;
+
+      function createMosaicParts(widths) {
+        return widths.map((width, index) => ({
+          id: index + 1,
+          width,
+          height: [34, 38, 32, 36, 40][index % 5],
+          ...MOSAIC_PALETTES[index % MOSAIC_PALETTES.length],
+          pattern: MOSAIC_PATTERNS[index % MOSAIC_PATTERNS.length],
+          wear: [0.04, 0.1, 0.06, 0.13][index % 4]
+        }));
+      }
 
       function readBest() {
         try { return Number(localStorage.getItem(SCORE_KEY)) || 0; }
@@ -69,6 +90,8 @@
         transitionTime = 0; pendingLevel = 0;
         timeLeft = settings.time; sorted = 0; caliper = 14;
         partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
+        mosaicParts = createMosaicParts(partWidths);
+        sortedParts = [];
         currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0;
         lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0; measurementResult = "";
         caliperVisual = caliper;
@@ -209,6 +232,7 @@
         const measurement = getMeasurement();
         if (measurement.withinTolerance) {
           score += 10;
+          sortedParts.push(mosaicParts[sorted]);
           sorted++;
           noise = Math.max(0, noise - 8);
           measurementResult = "Correct — mosaic sorted for +10 points.";
@@ -335,7 +359,8 @@
         renderer.draw({
           state, level, settings, score, best, timeLeft, sorted, caliper, dry,
           noise, alerts, elapsed, message, messageTime, particles, sentries,
-          playerX, playerVelocity, currentTarget
+          playerX, playerVelocity, currentTarget,
+          currentPart: mosaicParts[sorted], sortedParts
         });
       }
       function frame(now) {

@@ -18,5 +18,11 @@ window.FrescoConfig = Object.freeze({
     5: { parts: 16, time: 200, tolerance: 2, dryTime: 2.25, hearingRadius: 220, quickWindow: 3.2, noise: 16, alertDuration: 5.5, chaseMultiplier: 1.7,
       sentries: [{ x: 280, direction: 1, speed: 125 }, { x: 510, direction: -1, speed: 135 }, { x: 760, direction: 1, speed: 145 }] }
   }),
-  MOSAIC_WIDTHS: Object.freeze([10, 16, 13, 19, 11, 15, 18, 12, 17, 14, 20, 9, 8, 15, 12, 18])
+  MOSAIC_WIDTHS: Object.freeze([10, 16, 13, 19, 11, 15, 18, 12, 17, 14, 20, 9, 8, 15, 12, 18]),
+  SORT_LANES: Object.freeze([
+    Object.freeze({ min: 8, max: 10 }),
+    Object.freeze({ min: 11, max: 13 }),
+    Object.freeze({ min: 14, max: 16 }),
+    Object.freeze({ min: 17, max: 20 })
+  ])
 });
