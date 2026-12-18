@@ -80,35 +80,89 @@
         const difference = caliper - currentTarget;
         return { difference, withinTolerance: Math.abs(difference) <= settings.tolerance };
       }
-      function createPartTransfer(part) {
-        const laneIndex = SORT_LANES.findIndex((lane) => part.width >= lane.min && part.width <= lane.max);
-        if (laneIndex < 0) throw new RangeError(`No sorting lane accepts mosaic width ${part.width}.`);
-        const lane = SORT_LANES[laneIndex];
-        const slotIndex = sortedParts.filter((sortedPart) => sortedPart.width >= lane.min && sortedPart.width <= lane.max).length;
-        const column = slotIndex % 2;
-        const row = Math.floor(slotIndex / 2);
-        const targetX = LANE_LAYOUT.starts[laneIndex] + LANE_LAYOUT.firstColumnCenter + column * LANE_LAYOUT.columnStep;
-        const targetY = LANE_LAYOUT.firstTileY + row * LANE_LAYOUT.rowStep + LANE_LAYOUT.tileHeight / 2;
+      function rectanglesOverlap(first, second) {
+        return first.x < second.x + second.width && first.x + first.width > second.x
+          && first.y < second.y + second.height && first.y + first.height > second.y;
+      }
+      function rectangleContains(outer, inner) {
+        return inner.x >= outer.x && inner.y >= outer.y
+          && inner.x + inner.width <= outer.x + outer.width
+          && inner.y + inner.height <= outer.y + outer.height;
+      }
+      function findLaneSlot(part, laneIndex) {
+        const area = {
+          x: LANE_LAYOUT.starts[laneIndex],
+          y: LANE_LAYOUT.tileAreaTop,
+          width: LANE_LAYOUT.width,
+          height: LANE_LAYOUT.tileAreaHeight
+        };
+        const capacity = LANE_LAYOUT.columns * LANE_LAYOUT.rows;
+        for (let slotIndex = 0; slotIndex < capacity; slotIndex++) {
+          const candidate = LANE_LAYOUT.getTileBounds(laneIndex, slotIndex, part.width);
+          if (!rectangleContains(area, candidate)) continue;
+          const occupied = sortedParts.some((placed) => {
+            const existing = LANE_LAYOUT.getTileBounds(placed.laneIndex, placed.slotIndex, placed.width);
+            return rectanglesOverlap(candidate, existing);
+          });
+          if (!occupied) return slotIndex;
+        }
+        throw new Error(`No collision-free sorting slot is available for mosaic width ${part.width}.`);
+      }
+      function createPartTransfer(part, laneIndex, slotIndex) {
+        const target = LANE_LAYOUT.getTileBounds(laneIndex, slotIndex, part.width);
+        const targetX = target.x + target.width / 2;
+        const targetY = target.y + target.height / 2;
         const startY = LANE_LAYOUT.sourceY + part.height / 2;
-        const distance = Math.hypot(targetX - LANE_LAYOUT.sourceX, targetY - startY);
+        const distance = Math.abs(targetX - LANE_LAYOUT.sourceX) + Math.abs(targetY - startY);
         return {
           part,
           laneIndex,
           slotIndex,
           progress: 0,
           delay: movingParts.length * LANE_LAYOUT.launchSpacing,
-          duration: Math.max(LANE_LAYOUT.minimumTravelTime, distance / LANE_LAYOUT.speed)
+          duration: Math.max(LANE_LAYOUT.minimumTravelTime, distance / LANE_LAYOUT.speed),
+          enteredLane: false
         };
       }
+      function canMoveTransfer(transfer, progress, earlierTransfers, movingPartsSet) {
+        const bounds = LANE_LAYOUT.getTransferBounds(transfer.part, transfer.laneIndex, transfer.slotIndex, progress);
+        for (let laneIndex = 0; laneIndex < SORT_LANES.length; laneIndex++) {
+          if (laneIndex !== transfer.laneIndex && rectanglesOverlap(bounds, LANE_LAYOUT.getLaneBounds(laneIndex))) return false;
+        }
+        for (const placed of sortedParts) {
+          if (placed === transfer.part || movingPartsSet.has(placed)) continue;
+          const placedBounds = LANE_LAYOUT.getTileBounds(placed.laneIndex, placed.slotIndex, placed.width);
+          if (rectanglesOverlap(bounds, placedBounds)) return false;
+        }
+        for (const earlier of earlierTransfers) {
+          const earlierBounds = LANE_LAYOUT.getTransferBounds(earlier.part, earlier.laneIndex, earlier.slotIndex, earlier.progress);
+          if (rectanglesOverlap(bounds, earlierBounds)) return false;
+        }
+        return true;
+      }
       function updatePartTransfers(dt) {
-        for (const transfer of movingParts) {
-          if (transfer.delay > 0) {
-            transfer.delay = Math.max(0, transfer.delay - dt);
-          } else {
-            transfer.progress = Math.min(1, transfer.progress + dt / transfer.duration);
+        const collisionStep = 4;
+        const steps = Math.max(1, Math.ceil(LANE_LAYOUT.speed * 1.5 * dt / collisionStep));
+        const stepTime = dt / steps;
+        const movingPartsSet = new Set(movingParts.map((transfer) => transfer.part));
+        const earlierTransfers = movingParts.map((transfer, index) => movingParts.slice(0, index));
+        for (let step = 0; step < steps; step++) {
+          for (let index = 0; index < movingParts.length; index++) {
+            const transfer = movingParts[index];
+            if (transfer.delay > 0) {
+              transfer.delay = Math.max(0, transfer.delay - stepTime);
+              continue;
+            }
+            const progress = Math.min(1, transfer.progress + stepTime / transfer.duration);
+            if (!canMoveTransfer(transfer, progress, earlierTransfers[index], movingPartsSet)) continue;
+            transfer.progress = progress;
+            const bounds = LANE_LAYOUT.getTransferBounds(transfer.part, transfer.laneIndex, transfer.slotIndex, progress);
+            if (rectanglesOverlap(bounds, LANE_LAYOUT.getLaneBounds(transfer.laneIndex))) {
+              transfer.enteredLane = true;
+            }
           }
         }
-        movingParts = movingParts.filter((transfer) => transfer.progress < 1);
+        movingParts = movingParts.filter((transfer) => transfer.progress < 1 || !transfer.enteredLane);
       }
 
       function startRun() {
@@ -267,7 +321,12 @@
         if (measurement.withinTolerance) {
           score += 10;
           const part = mosaicParts[sorted];
-          movingParts.push(createPartTransfer(part));
+          const laneIndex = SORT_LANES.findIndex((lane) => part.width >= lane.min && part.width <= lane.max);
+          if (laneIndex < 0) throw new RangeError(`No sorting lane accepts mosaic width ${part.width}.`);
+          const slotIndex = findLaneSlot(part, laneIndex);
+          part.laneIndex = laneIndex;
+          part.slotIndex = slotIndex;
+          movingParts.push(createPartTransfer(part, laneIndex, slotIndex));
           sortedParts.push(part);
           sorted++;
           noise = Math.max(0, noise - 8);

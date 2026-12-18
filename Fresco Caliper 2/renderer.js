@@ -317,11 +317,11 @@ window.FrescoRenderer = (() => {
 
       laneStarts.forEach((x, index) => {
         const lane = this.lanes[index];
-        const laneParts = state.sortedParts.filter((part) => part.width >= lane.min && part.width <= lane.max);
+        const laneParts = state.sortedParts.filter((part) => part.laneIndex === index);
         const parkedParts = laneParts.filter((part) => !movingIds.has(part.id));
         ctx.save();
         ctx.fillStyle = "rgba(54,37,24,.78)";
-        ctx.fillRect(x - 8, 357, laneWidth + 16, 137);
+        ctx.fillRect(x - 8, layout.laneTop, laneWidth + 16, layout.laneHeight);
 
         ctx.fillStyle = "rgba(239,220,175,.92)";
         ctx.fillRect(x, 365, laneWidth, 34);
@@ -340,13 +340,8 @@ window.FrescoRenderer = (() => {
           ctx.fillText("Awaiting mosaics", x + laneWidth / 2, 445);
         } else {
           parkedParts.forEach((part) => {
-            const slotIndex = laneParts.indexOf(part);
-            const column = slotIndex % 2;
-            const row = Math.floor(slotIndex / 2);
-            const tileWidth = part.width * layout.tileScale;
-            const tileX = x + layout.firstColumnCenter + column * layout.columnStep - tileWidth / 2;
-            const tileY = layout.firstTileY + row * layout.rowStep;
-            this.drawTile(part, tileX, tileY, tileWidth, layout.tileHeight, String(part.width));
+            const bounds = layout.getTileBounds(index, part.slotIndex, part.width);
+            this.drawTile(part, bounds.x, bounds.y, bounds.width, bounds.height, String(part.width));
           });
         }
         ctx.restore();
@@ -396,19 +391,9 @@ window.FrescoRenderer = (() => {
       const layout = this.laneLayout;
       for (const transfer of state.movingParts) {
         const { part, laneIndex, slotIndex, progress } = transfer;
-        const column = slotIndex % 2;
-        const row = Math.floor(slotIndex / 2);
-        const targetX = layout.starts[laneIndex] + layout.firstColumnCenter + column * layout.columnStep;
-        const targetY = layout.firstTileY + row * layout.rowStep + layout.tileHeight / 2;
-        const startY = layout.sourceY + part.height / 2;
-        const eased = progress < .5
-          ? 4 * progress * progress * progress
-          : 1 - Math.pow(-2 * progress + 2, 3) / 2;
-        const centerX = layout.sourceX + (targetX - layout.sourceX) * eased;
-        const centerY = startY + (targetY - startY) * eased;
-        const width = part.width * (8 + (layout.tileScale - 8) * eased);
-        const height = part.height + (layout.tileHeight - part.height) * eased;
-        this.drawTile(part, centerX - width / 2, centerY - height / 2, width, height, String(part.width));
+        if (transfer.delay > 0 || progress === 0) continue;
+        const bounds = layout.getTransferBounds(part, laneIndex, slotIndex, progress);
+        this.drawTile(part, bounds.x, bounds.y, bounds.width, bounds.height, String(part.width));
       }
     }
 

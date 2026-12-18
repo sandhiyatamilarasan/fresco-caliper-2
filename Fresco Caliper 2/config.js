@@ -30,14 +30,62 @@ window.FrescoConfig = Object.freeze({
     width: 124,
     tileScale: 2.1,
     tileHeight: 20,
+    columns: 2,
+    rows: 3,
     firstColumnCenter: 34,
     columnStep: 56,
     firstTileY: 407,
     rowStep: 27,
+    laneTop: 357,
+    laneHeight: 137,
+    tileAreaTop: 405,
+    tileAreaHeight: 92,
     sourceX: 505,
     sourceY: 276,
     speed: 460,
     minimumTravelTime: .45,
-    launchSpacing: .12
+    launchSpacing: .12,
+    getLaneBounds(laneIndex) {
+      return {
+        x: this.starts[laneIndex] - 8,
+        y: this.laneTop,
+        width: this.width + 16,
+        height: this.laneHeight
+      };
+    },
+    getTileBounds(laneIndex, slotIndex, partWidth) {
+      const column = slotIndex % this.columns;
+      const row = this.rows - 1 - Math.floor(slotIndex / this.columns);
+      const width = partWidth * this.tileScale;
+      return {
+        x: this.starts[laneIndex] + this.firstColumnCenter + column * this.columnStep - width / 2,
+        y: this.firstTileY + row * this.rowStep,
+        width,
+        height: this.tileHeight
+      };
+    },
+    getTransferBounds(part, laneIndex, slotIndex, progress) {
+      const target = this.getTileBounds(laneIndex, slotIndex, part.width);
+      const startX = this.sourceX;
+      const startY = this.sourceY + part.height / 2;
+      const targetX = target.x + target.width / 2;
+      const targetY = target.y + target.height / 2;
+      const horizontalDistance = Math.abs(targetX - startX);
+      const verticalDistance = Math.abs(targetY - startY);
+      const totalDistance = horizontalDistance + verticalDistance;
+      const boundedProgress = Math.max(0, Math.min(1, progress));
+      const eased = boundedProgress < .5
+        ? 4 * boundedProgress * boundedProgress * boundedProgress
+        : 1 - Math.pow(-2 * boundedProgress + 2, 3) / 2;
+      const travelled = eased * totalDistance;
+      const horizontalProgress = horizontalDistance === 0
+        ? 1
+        : Math.min(1, travelled / horizontalDistance);
+      const centerX = startX + (targetX - startX) * horizontalProgress;
+      const centerY = startY + Math.sign(targetY - startY) * Math.max(0, travelled - horizontalDistance);
+      const width = part.width * (8 + (this.tileScale - 8) * horizontalProgress);
+      const height = part.height + (this.tileHeight - part.height) * horizontalProgress;
+      return { x: centerX - width / 2, y: centerY - height / 2, width, height };
+    }
   })
 });
