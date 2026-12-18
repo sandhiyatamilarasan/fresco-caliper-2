@@ -33,13 +33,14 @@
           <p class="lead" id="overlay-lead">Measure each incoming mosaic, set the caliper within the level's tolerance, and sort all eight pieces before the shift ends.</p>
           <ul class="instructions" id="instructions">
             <li><strong>Measure:</strong> Compare the incoming mosaic width with the caliper readout. The live status shows the difference and acceptable tolerance range.</li>
-            <li><strong>Adjust:</strong> Left / Right arrows or the width slider. Each adjustment makes noise and locks the caliper while lime plaster dries.</li>
+            <li><strong>Adjust:</strong> Left / Right or Up / Down arrows, + / − keys, or the width slider. Each adjustment makes noise and locks the caliper while lime plaster dries.</li>
             <li><strong>Sort:</strong> Press Space when the measurement is within the level's inclusive width tolerance. Correct mosaics are displayed in the lane matching their width.</li>
+            <li><strong>Other keys:</strong> A / D move, E enters the exit, P / Escape pauses, and Enter begins or resumes a shift.</li>
             <li><strong>Stay quiet:</strong> Sentries patrol the walkway and react to sound. Alerts cost 15 points; being caught ends the shift.</li>
             <li><strong>Escape:</strong> Sort every mosaic, then click the lit exit before the timer runs out. Complete all five shifts in order.</li>
           </ul>
           <div class="summary" id="summary" hidden></div>
-          <button type="button" id="primary">Begin Shift</button>
+          <button type="button" id="primary" aria-keyshortcuts="Enter">Begin Shift</button>
           <button type="button" id="secondary" hidden>Next Level</button>
         </div>
       </div>
@@ -48,9 +49,9 @@
     <section class="controls" aria-label="Caliper controls">
       <div class="width-control">
         <label for="width">Caliper width</label>
-        <button type="button" class="caliper-step" id="caliper-minus" aria-label="Decrease caliper width">−</button>
-        <input id="width" type="range" min="8" max="20" step="1" value="14" aria-label="Caliper width, 8 to 20 units">
-        <button type="button" class="caliper-step" id="caliper-plus" aria-label="Increase caliper width">+</button>
+        <button type="button" class="caliper-step" id="caliper-minus" aria-label="Decrease caliper width" aria-keyshortcuts="ArrowLeft ArrowDown">−</button>
+        <input id="width" type="range" min="8" max="20" step="1" value="14" aria-label="Caliper width, 8 to 20 units" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown">
+        <button type="button" class="caliper-step" id="caliper-plus" aria-label="Increase caliper width" aria-keyshortcuts="ArrowRight ArrowUp">+</button>
         <output class="width-readout" id="width-value" for="width">14 units</output>
       </div>
       <output class="measurement-status" id="measurement-status" aria-live="polite" aria-atomic="true">
@@ -59,13 +60,13 @@
         <strong class="measurement-result" id="measurement-result" hidden></strong>
       </output>
       <div class="movement-controls" aria-label="Player movement">
-        <button type="button" id="move-left" aria-label="Move left">← A</button>
-        <button type="button" id="move-right" aria-label="Move right">D →</button>
-        <button type="button" id="exit" disabled>Exit (E)</button>
+        <button type="button" id="move-left" aria-label="Move left" aria-keyshortcuts="A">← A</button>
+        <button type="button" id="move-right" aria-label="Move right" aria-keyshortcuts="D">D →</button>
+        <button type="button" id="exit" disabled aria-keyshortcuts="E">Exit (E)</button>
       </div>
-      <button class="space-button" type="button" id="lock">Lock Mosaic (Space)</button>
-      <button class="pause-button" type="button" id="pause">Pause</button>
-      <p class="control-hint" id="hint">Arrows or slider adjust the caliper · Space sorts · Click the exit when all parts are done</p>
+      <button class="space-button" type="button" id="lock" aria-keyshortcuts="Space">Lock Mosaic (Space)</button>
+      <button class="pause-button" type="button" id="pause" aria-keyshortcuts="P Escape">Pause</button>
+      <p class="control-hint" id="hint">←/→/↑/↓ or +/− adjust · A/D move · Space sort · E exit · P/Esc pause · Enter start/resume</p>
     </section>
   </main>
 

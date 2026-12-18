@@ -68,6 +68,7 @@
           settings,
           alerts,
           caliper,
+          dry,
           state,
           exiting,
           currentTarget,
@@ -206,7 +207,7 @@
         ui.primary.textContent = "Begin Shift";
         ui.secondary.hidden = true;
         ui.overlay.hidden = true;
-        ui.hint.textContent = `Arrows or slider adjust the caliper · Space sorts · Click the exit when all ${settings.parts} are done`;
+        ui.hint.textContent = `←/→/↑/↓ or +/− adjust · A/D move · Space sort · E exit · P/Esc pause`;
         syncHud();
       }
       function showLoss(reason) {
@@ -343,7 +344,7 @@
             currentTarget = partWidths[sorted];
           } else {
             setMessage("ALL MOSAICS SORTED — REACH THE EXIT", 2);
-            ui.hint.textContent = "All mosaics sorted! Click the glowing exit at the far right of the walkway.";
+            ui.hint.textContent = "All mosaics sorted! Press E or click the glowing exit at the far right.";
           }
         } else {
           alertSentries("wrong");
@@ -520,13 +521,42 @@
       ui.moveRight.addEventListener("pointercancel", releaseMovement("d"));
       canvas.addEventListener("pointerdown", canvasClick);
       window.addEventListener("keydown", (event) => {
-        if (event.code === "Space") { event.preventDefault(); lockPart(); }
-        else if (event.key === "ArrowLeft") { event.preventDefault(); adjust(-1); }
-        else if (event.key === "ArrowRight") { event.preventDefault(); adjust(1); }
-        else if (event.key.toLowerCase() === "a") { event.preventDefault(); movementKeys.add("a"); }
-        else if (event.key.toLowerCase() === "d") { event.preventDefault(); movementKeys.add("d"); }
-        else if (event.key.toLowerCase() === "e") { event.preventDefault(); beginExit(); }
-        else if (event.key.toLowerCase() === "p" || event.key === "Escape") showPause();
+        if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        const key = event.key.toLowerCase();
+        const rangeArrow = event.target === ui.width
+          && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key);
+        if (rangeArrow) return;
+        if (event.code === "Space") {
+          if (state === "playing") {
+            event.preventDefault();
+            if (!event.repeat) lockPart();
+          }
+        } else if (["ArrowLeft", "ArrowDown", "-", "_"].includes(event.key) || event.code === "NumpadSubtract") {
+          event.preventDefault();
+          if (!event.repeat) adjust(-1);
+        } else if (["ArrowRight", "ArrowUp", "+", "="].includes(event.key) || event.code === "NumpadAdd") {
+          event.preventDefault();
+          if (!event.repeat) adjust(1);
+        } else if (key === "a") {
+          if (state === "playing" && !exiting) {
+            event.preventDefault();
+            movementKeys.add("a");
+          }
+        } else if (key === "d") {
+          if (state === "playing" && !exiting) {
+            event.preventDefault();
+            movementKeys.add("d");
+          }
+        } else if (key === "e") {
+          event.preventDefault();
+          if (!event.repeat) beginExit();
+        } else if (key === "p" || event.key === "Escape") {
+          event.preventDefault();
+          if (!event.repeat && ["playing", "paused"].includes(state)) showPause();
+        } else if (event.key === "Enter" && ["title", "paused", "win", "complete"].includes(state)) {
+          event.preventDefault();
+          if (!event.repeat) ui.primary.click();
+        }
       });
       window.addEventListener("keyup", (event) => {
         if (event.key.toLowerCase() === "a") movementKeys.delete("a");

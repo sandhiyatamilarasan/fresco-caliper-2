@@ -47,9 +47,9 @@ window.FrescoUI = (() => {
       this.width.setAttribute("aria-valuetext", `${state.caliper} units`);
       const difference = state.caliper - state.currentTarget;
       const distance = Math.abs(difference);
-      const withinTolerance = distance <= state.tolerance;
       const minimum = Math.max(state.minCaliper, state.currentTarget - state.tolerance);
       const maximum = Math.min(state.maxCaliper, state.currentTarget + state.tolerance);
+      const withinTolerance = state.caliper >= minimum && state.caliper <= maximum;
       const direction = difference === 0 ? "" : difference > 0 ? " too wide" : " too narrow";
       const adjustment = state.caliper < minimum ? minimum - state.caliper : maximum - state.caliper;
       const measurement = withinTolerance
@@ -63,6 +63,7 @@ window.FrescoUI = (() => {
       this.measurementResult.dataset.result = state.measurementResult
         ? state.measurementResult.startsWith("Correct") ? "correct" : "incorrect"
         : "";
+      this.width.disabled = state.state !== "playing" || state.sorted >= state.settings.parts || state.dry > 0;
       if (this.caliperMinus) this.caliperMinus.disabled = state.state !== "playing" || state.caliper <= 8 || state.dry > 0;
       if (this.caliperPlus) this.caliperPlus.disabled = state.state !== "playing" || state.caliper >= 20 || state.dry > 0;
       this.lock.disabled = state.state !== "playing" || state.sorted >= state.settings.parts;
