@@ -72,13 +72,19 @@
           exiting,
           currentTarget,
           tolerance: settings.tolerance,
+          minCaliper: config.MIN_CALIPER,
+          maxCaliper: config.MAX_CALIPER,
           measurementResult
         });
       }
       function setMessage(text, duration = 1.1) { message = text; messageTime = duration; }
       function getMeasurement() {
         const difference = caliper - currentTarget;
-        return { difference, withinTolerance: Math.abs(difference) <= settings.tolerance };
+        const minimum = Math.max(config.MIN_CALIPER, currentTarget - settings.tolerance);
+        const maximum = Math.min(config.MAX_CALIPER, currentTarget + settings.tolerance);
+        const withinTolerance = caliper >= minimum && caliper <= maximum;
+        const adjustment = withinTolerance ? 0 : caliper < minimum ? minimum - caliper : maximum - caliper;
+        return { difference, minimum, maximum, adjustment, withinTolerance };
       }
       function rectanglesOverlap(first, second) {
         return first.x < second.x + second.width && first.x + first.width > second.x
@@ -330,7 +336,7 @@
           sortedParts.push(part);
           sorted++;
           noise = Math.max(0, noise - 8);
-          measurementResult = "Correct — mosaic sorted for +10 points.";
+          measurementResult = `Correct — ${part.width}-unit mosaic sorted with a ${caliper}-unit caliper (${measurement.minimum}–${measurement.maximum} allowed). +10 points.`;
           setMessage("CORRECT — MOSAIC SET  +10", 1.0);
           burst(200, 307, "#d5a548");
           if (sorted < settings.parts) {
@@ -340,10 +346,10 @@
             ui.hint.textContent = "All mosaics sorted! Click the glowing exit at the far right of the walkway.";
           }
         } else {
-          const direction = measurement.difference > 0 ? "too wide" : "too narrow";
-          measurementResult = `Incorrect — caliper is ${Math.abs(measurement.difference)} units ${direction}.`;
-          setMessage("INCORRECT — MISALIGNED", 1.2);
           alertSentries("wrong");
+          const direction = measurement.adjustment > 0 ? "wider" : "narrower";
+          measurementResult = `Incorrect — caliper ${caliper} is outside ${measurement.minimum}–${measurement.maximum} units; move ${Math.abs(measurement.adjustment)} unit${Math.abs(measurement.adjustment) === 1 ? "" : "s"} ${direction}.`;
+          setMessage(`INCORRECT — CALIPER ${caliper}; RANGE ${measurement.minimum}–${measurement.maximum}`, 1.4);
         }
         syncHud();
       }

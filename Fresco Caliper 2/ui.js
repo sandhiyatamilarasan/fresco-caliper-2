@@ -48,12 +48,13 @@ window.FrescoUI = (() => {
       const difference = state.caliper - state.currentTarget;
       const distance = Math.abs(difference);
       const withinTolerance = distance <= state.tolerance;
-      const minimum = Math.max(8, state.currentTarget - state.tolerance);
-      const maximum = Math.min(20, state.currentTarget + state.tolerance);
+      const minimum = Math.max(state.minCaliper, state.currentTarget - state.tolerance);
+      const maximum = Math.min(state.maxCaliper, state.currentTarget + state.tolerance);
       const direction = difference === 0 ? "" : difference > 0 ? " too wide" : " too narrow";
+      const adjustment = state.caliper < minimum ? minimum - state.caliper : maximum - state.caliper;
       const measurement = withinTolerance
         ? `Within tolerance (±${state.tolerance} units) — ready to sort.`
-        : `Outside tolerance — adjust ${distance - state.tolerance} unit${distance - state.tolerance === 1 ? "" : "s"} ${difference > 0 ? "narrower" : "wider"}.`;
+        : `Outside tolerance — adjust ${Math.abs(adjustment)} unit${Math.abs(adjustment) === 1 ? "" : "s"} ${adjustment > 0 ? "wider" : "narrower"}.`;
       this.measurementFeedback.textContent = measurement;
       this.measurementDetails.textContent = `Incoming mosaic: ${state.currentTarget} units · Caliper: ${state.caliper} units · Difference: ${distance} units${direction} · Acceptable: ${minimum}–${maximum} units`;
       this.measurementStatus.dataset.state = withinTolerance ? "correct" : "incorrect";
