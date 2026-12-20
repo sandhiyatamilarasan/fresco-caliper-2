@@ -28,6 +28,7 @@
       let mosaicParts = createMosaicParts(partWidths), sortedParts = [];
       let movingParts = [];
       let score = 0, levelStartScore = 0, best = readBest(), timeLeft = settings.time, sorted = 0, sortAttempts = 0;
+      let plasterTimeLeft = null;
       let caliper = 14, dry = 0, noise = 0, alerts = 0, lastAdjustAt = -Infinity;
       let currentTarget = MOSAIC_WIDTHS[0], playerX = 112, exiting = false, exitProgress = 0;
       let transitionTime = 0, pendingLevel = 0;
@@ -138,6 +139,7 @@
           sortAttempts,
           lastLevel: LAST_LEVEL,
           settings,
+          plasterTimeLeft,
           alerts,
           caliper: displayedCaliper,
           dry,
@@ -255,6 +257,7 @@
         state = "playing";
         transitionTime = 0; pendingLevel = 0;
         timeLeft = settings.time; sorted = 0; sortAttempts = 0; caliper = 14;
+        plasterTimeLeft = config.PLASTER_DRY_LIMIT;
         partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
         mosaicParts = createMosaicParts(partWidths);
         sortedParts = [];
@@ -418,6 +421,7 @@
           movingParts.push(createPartTransfer(part, laneIndex, slotIndex));
           sortedParts.push(part);
           sorted++;
+          plasterTimeLeft = sorted < settings.parts ? config.PLASTER_DRY_LIMIT : null;
           noise = Math.max(0, noise - 8);
           measurementResult = `Correct — ${part.width}-unit mosaic sorted with a ${caliper}-unit caliper (${measurement.minimum}–${measurement.maximum} allowed). +10 points.`;
           setMessage("CORRECT — MOSAIC SET  +10", 1.0);
@@ -490,6 +494,13 @@
         if (state !== "playing") return;
         timeLeft -= dt;
         if (endAfterUpdate()) return;
+        if (plasterTimeLeft !== null) {
+          plasterTimeLeft = Math.max(0, plasterTimeLeft - dt);
+          if (plasterTimeLeft === 0) {
+            showLoss("The plaster dried before you could sort the mosaic.");
+            return;
+          }
+        }
         updatePartTransfers(dt);
         dry = Math.max(0, dry - dt);
         noise = Math.max(0, noise - 6 * dt);

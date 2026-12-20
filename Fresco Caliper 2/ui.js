@@ -16,6 +16,7 @@ window.FrescoUI = (() => {
       this.score = $("score");
       this.best = $("best");
       this.time = $("time");
+      this.plasterTime = $("plaster-time");
       this.level = $("level");
       this.accuracy = $("accuracy");
       this.parts = $("parts");
@@ -48,6 +49,16 @@ window.FrescoUI = (() => {
       this.score.textContent = String(state.score);
       this.best.textContent = String(state.best);
       this.time.textContent = `${Math.ceil(state.timeLeft)}s`;
+      if (state.plasterTimeLeft === null) {
+        this.plasterTime.textContent = "—";
+        this.plasterTime.setAttribute("aria-label", "No active plaster timer");
+        this.plasterTime.parentElement.dataset.urgent = "false";
+      } else {
+        const remaining = Math.ceil(state.plasterTimeLeft);
+        this.plasterTime.textContent = `${remaining}s`;
+        this.plasterTime.setAttribute("aria-label", `Plaster drying in ${remaining} seconds`);
+        this.plasterTime.parentElement.dataset.urgent = state.plasterTimeLeft <= 3 ? "true" : "false";
+      }
       const accuracy = state.sortAttempts
         ? Math.round((state.sorted / state.sortAttempts) * 100)
         : null;

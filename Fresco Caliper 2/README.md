@@ -15,6 +15,7 @@ High up on the scaffolding of a Renaissance dome workshop, glazed mosaic tiles r
    - **Correct bin:** `+10` points
    - **Wrong bin:** `-5` points
    - **Missed / Reject bin:** `-2` points
+   - **Drying plaster:** Sort each mosaic within 12 seconds; the plaster timer resets after each correct sort and pausing stops the countdown.
 3. **Avoid the Sentries:** Sound-sensitive sentries patrol the central walkway. Adjusting a gate while a sentry is within its dashed hearing circle spikes the **Noise Meter**; adjusting while sentries are far away adds only a little noise. Noise slowly decays over time, and reaching **100%** ends the shift (*"The sentries heard you!"*).
 4. **Keep Plaster Wet:** Levels 1 and 2 gates dry over **15 seconds**; press `R` (or tap **Re-wet**) to refresh a locked gate for **3 points** and extra noise. Level 3 cycles through a **9-second wet window** and a **4-second lock**; wait for a dry gate to cycle back rather than re-wetting it.
 5. **Complete Level 1:** Survive the **90-second** shift. Completing a bin's 4-tile order rotates that bin to a fresh target range.
@@ -39,6 +40,7 @@ High up on the scaffolding of a Renaissance dome workshop, glazed mosaic tiles r
 - Warm Renaissance fresco palette (terracotta, ochre, lime-plaster white, faded blue) rendered on a responsive 16:9 high-DPI HTML5 Canvas.
 - Object-oriented architecture (`Game`, `Tile`, `Caliper`, `Bin`, `Sentry`, `NoiseMeter`) driven by `requestAnimationFrame` with delta time.
 - Dynamic bin orders, drying plaster countdowns, proximity-based sentry acoustics, and synthesized Web Audio cues for caliper adjustments, sorting outcomes, and shift success or failure. The Sound button mutes or restores effects and remembers your preference.
+- A 12-second per-mosaic plaster deadline with a visible HUD countdown; letting the plaster dry ends the shift.
 - A finite Level 2 workshop with a distinct Renaissance dome scene, faster moving parts, four tighter width challenges, a second sentry, and a dedicated completion screen.
 - An unlockable Level 3 master scaffold with edge-width mosaic queues, a two-part preview, automatic wet/dry gate cycles, louder sentry responses, and win/lose conditions.
 - Persistent high score saved in `localStorage` (with safe fallback).
