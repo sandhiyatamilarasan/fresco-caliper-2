@@ -735,6 +735,7 @@
         activateAudio();
       });
       ui.lock.addEventListener("click", lockPart);
+      ui.restart.addEventListener("click", restartCurrentLevel);
       ui.pause.addEventListener("click", showPause);
       ui.exit.addEventListener("click", beginExit);
       ui.moveLeft.addEventListener("pointerdown", (event) => {

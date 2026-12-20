@@ -31,6 +31,7 @@ window.FrescoUI = (() => {
       this.caliperMinus = $("caliper-minus");
       this.caliperPlus = $("caliper-plus");
       this.lock = $("lock");
+      this.restart = $("restart");
       this.pause = $("pause");
       this.soundToggle = $("sound-toggle");
       this.hint = $("hint");
@@ -101,6 +102,7 @@ window.FrescoUI = (() => {
       if (this.caliperMinus) this.caliperMinus.disabled = state.state !== "playing" || state.caliper <= 8 || state.dry > 0;
       if (this.caliperPlus) this.caliperPlus.disabled = state.state !== "playing" || state.caliper >= 20 || state.dry > 0;
       this.lock.disabled = state.state !== "playing" || state.sorted >= state.settings.parts;
+      this.restart.disabled = !["playing", "paused"].includes(state.state);
       this.pause.disabled = !["playing", "paused"].includes(state.state);
       this.pause.textContent = state.state === "paused" ? "Resume" : "Pause";
       if (this.exit) this.exit.disabled = state.state !== "playing" || state.sorted < state.settings.parts || state.exiting;
