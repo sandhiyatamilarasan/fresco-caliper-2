@@ -13,6 +13,11 @@ window.FrescoUI = (() => {
       this.summary = $("summary");
       this.primary = $("primary");
       this.secondary = $("secondary");
+      this.levelSelect = $("level-select");
+      this.levelOne = $("level-one");
+      this.levelTwo = $("level-two");
+      this.levelOneStatus = $("level-one-status");
+      this.levelTwoStatus = $("level-two-status");
       this.score = $("score");
       this.best = $("best");
       this.time = $("time");
@@ -44,6 +49,20 @@ window.FrescoUI = (() => {
       this.soundToggle.textContent = muted ? "Sound: Off" : "Sound: On";
       this.soundToggle.setAttribute("aria-label", muted ? "Unmute game sound" : "Mute game sound");
       this.soundToggle.setAttribute("aria-pressed", String(muted));
+    }
+
+    setLevelSelection(unlockedLevel, selectedLevel) {
+      const levels = [
+        { number: 1, button: this.levelOne, status: this.levelOneStatus },
+        { number: 2, button: this.levelTwo, status: this.levelTwoStatus }
+      ];
+      for (const level of levels) {
+        const unlocked = level.number <= unlockedLevel;
+        level.button.disabled = !unlocked;
+        level.button.setAttribute("aria-pressed", String(level.number === selectedLevel));
+        level.button.setAttribute("aria-label", `Level ${level.number}, ${unlocked ? "unlocked" : "locked"}`);
+        level.status.textContent = unlocked ? "Unlocked" : "Locked";
+      }
     }
 
     sync(state) {

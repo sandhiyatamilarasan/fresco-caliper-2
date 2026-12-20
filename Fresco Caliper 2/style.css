@@ -123,6 +123,11 @@
     .summary div { min-width: 105px; padding: 8px 12px; border: 1px solid rgba(83,58,39,.2); background: rgba(255,255,255,.55); }
     .summary span { display: block; color: var(--muted); font: 10px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
     .summary strong { font-size: 20px; }
+    .level-select { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+    .level-option { display: grid; gap: 3px; min-height: 60px; padding: 8px 12px; }
+    .level-option[aria-pressed="true"] { border-color: #77562d; background: linear-gradient(#d0a557, #a7772e); }
+    .level-name { font-size: 16px; }
+    .level-status { font: 11px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
     #primary { margin: 0 4px; }
     #secondary { margin: 0 4px; }
     button {

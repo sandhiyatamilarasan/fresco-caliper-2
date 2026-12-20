@@ -10,20 +10,21 @@ High up on the scaffolding of a Renaissance dome workshop, glazed mosaic tiles r
 
 ## How to Play
 
-1. **Select a Gate:** Click or tap any caliper gate along the beam (or press `1`–`4`).
-2. **Match Target Bins:** Adjust the selected gate's width range (`min–max mm`) to match the target range displayed above the bin underneath it.
+1. **Choose a shift:** Level 1 is available at the start; complete it successfully to unlock Level 2. Your unlocked level is saved for future visits.
+2. **Select a Gate:** Click or tap any caliper gate along the beam (or press `1`–`4`).
+3. **Match Target Bins:** Adjust the selected gate's width range (`min–max mm`) to match the target range displayed above the bin underneath it.
    - **Correct bin:** `+10` points
    - **Wrong bin:** `-5` points
    - **Missed / Reject bin:** `-2` points
    - **Drying plaster:** Sort each mosaic within 12 seconds; the plaster timer resets after each correct sort and pausing stops the countdown.
-3. **Avoid the Sentries:** Sound-sensitive sentries patrol the central walkway, slowing smoothly as they turn. Adjustments alert only guards within hearing range; hurried adjustments and incorrect measurements carry farther. Alerted sentries glow and pulse while they investigate. The Noise Meter warns at **40%**; reaching **60%** alerts all sentries. Noise slowly decays, and the warning clears after it falls below **30%**.
-4. **Keep Plaster Wet:** Levels 1 and 2 gates dry over **15 seconds**; press `R` (or tap **Re-wet**) to refresh a locked gate for **3 points** and extra noise. Level 3 cycles through a **9-second wet window** and a **4-second lock**; wait for a dry gate to cycle back rather than re-wetting it.
-5. **Complete Level 1:** Survive the **90-second** shift. Completing a bin's 4-tile order rotates that bin to a fresh target range.
-6. **Enter the Renaissance Dome Workshop (Level 2):** Sort all **8** mosaic parts into four narrower width ranges before the **90-second** timer expires. Wrongly sorted parts return to the kiln queue; correct parts stay sorted.
-7. **Reach the exit:** Keep the plaster wet, stay quiet around both sentries, finish all four calibration orders, then click the glowing workshop arch before time expires.
-8. **Unlock Level 3:** Winning Level 2 unlocks the Upper Dome briefing. Level 3 sends **12 edge-width parts** through four adjacent, narrower tolerances. The HUD previews the next two widths; each gate cycles through a **9-second wet window** and a **4-second locked interval**. The two faster sentries add more noise when they hear adjustments. Sort every part, keep noise below 100%, and click the exit before the 90-second timer expires.
-9. **Unlock Level 4:** Winning Level 3 unlocks the Lantern Crown briefing. Level 4 sends **16 parts** through four exact-width gates (8–11 mm) at a faster pace. The wet/dry cycle, sentry patrols, and exit rules continue from Level 3.
-10. **Unlock Level 5:** Winning Level 4 unlocks the final Master's Crown. Level 5 sends **20 parts** through the same four exact-width gates at a faster pace, with a **7-second wet window** and a **5-second locked interval**. Sort every part, keep noise below 100%, and click the exit to win the game.
+4. **Avoid the Sentries:** Sound-sensitive sentries patrol the central walkway, slowing smoothly as they turn. Adjustments alert only guards within hearing range; hurried adjustments and incorrect measurements carry farther. Alerted sentries glow and pulse while they investigate. The Noise Meter warns at **40%**; reaching **60%** alerts all sentries. Noise slowly decays, and the warning clears after it falls below **30%**.
+5. **Keep Plaster Wet:** Levels 1 and 2 gates dry over **15 seconds**; press `R` (or tap **Re-wet**) to refresh a locked gate for **3 points** and extra noise. Level 3 cycles through a **9-second wet window** and a **4-second lock**; wait for a dry gate to cycle back rather than re-wetting it.
+6. **Complete Level 1:** Survive the **90-second** shift. Completing a bin's 4-tile order rotates that bin to a fresh target range.
+7. **Enter the Renaissance Dome Workshop (Level 2):** Sort all **8** mosaic parts into four narrower width ranges before the **90-second** timer expires. Wrongly sorted parts return to the kiln queue; correct parts stay sorted.
+8. **Reach the exit:** Keep the plaster wet, stay quiet around both sentries, finish all four calibration orders, then click the glowing workshop arch before time expires.
+9. **Unlock Level 3:** Winning Level 2 unlocks the Upper Dome briefing. Level 3 sends **12 edge-width parts** through four adjacent, narrower tolerances. The HUD previews the next two widths; each gate cycles through a **9-second wet window** and a **4-second locked interval**. The two faster sentries add more noise when they hear adjustments. Sort every part, keep noise below 100%, and click the exit before the 90-second timer expires.
+10. **Unlock Level 4:** Winning Level 3 unlocks the Lantern Crown briefing. Level 4 sends **16 parts** through four exact-width gates (8–11 mm) at a faster pace. The wet/dry cycle, sentry patrols, and exit rules continue from Level 3.
+11. **Unlock Level 5:** Winning Level 4 unlocks the final Master's Crown. Level 5 sends **20 parts** through the same four exact-width gates at a faster pace, with a **7-second wet window** and a **5-second locked interval**. Sort every part, keep noise below 100%, and click the exit to win the game.
 
 ## Controls
 

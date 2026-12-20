@@ -18,6 +18,8 @@
       ];
       const MOSAIC_PATTERNS = ["vein", "diamond", "cross", "sun"];
       const SCORE_KEY = config.SCORE_KEY;
+      const UNLOCK_KEY = "fresco-caliper-unlocked-level";
+      const SELECTABLE_LAST_LEVEL = Math.min(2, LAST_LEVEL);
       const SOUND_MUTED_KEY = "fresco-caliper-sound-muted";
       const canvas = document.getElementById("game");
       const renderer = new window.FrescoRenderer.Renderer(canvas);
@@ -42,6 +44,7 @@
       let caliperDrag = null, caliperWheelRemainder = 0;
       let caliperVisual = 14;
       let muted = readSoundMuted(), audioContext = null, audioUnavailable = false;
+      let unlockedLevel = readUnlockedLevel(), selectedLevel = 1;
 
       function readSoundMuted() {
         try { return window.localStorage.getItem(SOUND_MUTED_KEY) === "true"; }
@@ -123,6 +126,21 @@
       function readBest() {
         try { return Number(localStorage.getItem(SCORE_KEY)) || 0; }
         catch (error) { console.warn("Could not read the saved high score.", error); return 0; }
+      }
+      function readUnlockedLevel() {
+        try {
+          const savedLevel = Number(window.localStorage.getItem(UNLOCK_KEY));
+          return Number.isFinite(savedLevel)
+            ? Math.max(1, Math.min(SELECTABLE_LAST_LEVEL, Math.floor(savedLevel)))
+            : 1;
+        } catch (error) {
+          console.warn("Could not read unlocked levels.", error);
+          return 1;
+        }
+      }
+      function saveUnlockedLevel() {
+        try { window.localStorage.setItem(UNLOCK_KEY, String(unlockedLevel)); }
+        catch (error) { console.warn("Could not save unlocked levels.", error); }
       }
       function saveBest() {
         if (score <= best) return;
@@ -249,9 +267,15 @@
         movingParts = movingParts.filter((transfer) => transfer.progress < 1 || !transfer.enteredLane);
       }
 
-      function startRun() {
+      function startRun(startLevel = 1) {
         score = 0;
-        loadLevel(1);
+        loadLevel(startLevel);
+      }
+      function selectLevel(levelToSelect) {
+        if (state !== "title" || levelToSelect < 1 || levelToSelect > unlockedLevel || levelToSelect > SELECTABLE_LAST_LEVEL) return;
+        selectedLevel = levelToSelect;
+        ui.setLevelSelection(unlockedLevel, selectedLevel);
+        ui.primary.textContent = `Begin Level ${selectedLevel}`;
       }
       function getOutcomeAccuracy() {
         return sortAttempts ? Math.round((sorted / sortAttempts) * 100) : 0;
@@ -296,6 +320,7 @@
         ui.title.textContent = `Shift ${level}: ${["", "The First Fresco", "The Sentry Walk", "Mosaic Rush", "The Workshop Gets Louder", "The Grand Fresco"][level]}`;
         ui.lead.textContent = `Sort ${settings.parts} mosaics with a ±${settings.tolerance} unit tolerance and reach the exit within ${settings.time} seconds.`;
         ui.instructions.hidden = true;
+        ui.levelSelect.hidden = true;
         ui.summary.hidden = true;
         ui.primary.hidden = false;
         ui.primary.textContent = "Begin Shift";
@@ -315,6 +340,7 @@
         ui.title.textContent = "Shift Failed";
         ui.lead.textContent = reason;
         ui.instructions.hidden = true;
+        ui.levelSelect.hidden = true;
         setOutcomeSummary();
         ui.primary.hidden = false;
         ui.primary.textContent = "Retry Level";
@@ -334,6 +360,7 @@
         ui.title.textContent = "Time Up";
         ui.lead.textContent = `Time ran out before you completed Shift ${level}.`;
         ui.instructions.hidden = true;
+        ui.levelSelect.hidden = true;
         setOutcomeSummary();
         ui.primary.hidden = false;
         ui.primary.textContent = "Retry Level";
@@ -347,6 +374,11 @@
         playOutcomeSound(true);
         score += Math.max(0, Math.floor(timeLeft)) * 2;
         saveBest();
+        if (level < SELECTABLE_LAST_LEVEL && unlockedLevel < level + 1) {
+          unlockedLevel = level + 1;
+          saveUnlockedLevel();
+          ui.setLevelSelection(unlockedLevel, selectedLevel);
+        }
         if (level === LAST_LEVEL) {
           state = "win";
           ui.overlay.dataset.outcome = "victory";
@@ -367,6 +399,7 @@
           ui.title.textContent = `Level ${level} Complete`;
           ui.lead.textContent = "The next shift is ready.";
           ui.instructions.hidden = true;
+          ui.levelSelect.hidden = true;
           ui.summary.hidden = true;
           ui.primary.hidden = true;
           ui.secondary.hidden = true;
@@ -383,7 +416,7 @@
           ui.eyebrow.textContent = "✦ Shift Paused ✦";
           ui.title.textContent = "Take a breath";
           ui.lead.textContent = "The sentries are waiting. Resume when you are ready.";
-          ui.instructions.hidden = true; ui.summary.hidden = true;
+          ui.instructions.hidden = true; ui.levelSelect.hidden = true; ui.summary.hidden = true;
           ui.primary.textContent = "Resume Shift"; ui.overlay.hidden = false;
         } else if (state === "paused") {
           state = "playing"; ui.overlay.hidden = true;
@@ -713,8 +746,13 @@
         activateAudio();
         if (state === "paused") { showPause(); return; }
         if (state === "loss") { restartCurrentLevel(); return; }
-        if (state === "title" || state === "win" || state === "complete") startRun();
+        if (state === "title") { startRun(selectedLevel); return; }
+        if (state === "win" || state === "complete") startRun();
       });
+      ui.setLevelSelection(unlockedLevel, selectedLevel);
+      ui.primary.textContent = `Begin Level ${selectedLevel}`;
+      ui.levelOne.addEventListener("click", () => selectLevel(1));
+      ui.levelTwo.addEventListener("click", () => selectLevel(2));
       ui.secondary.addEventListener("click", () => {
         if (state === "loss") { startRun(); return; }
         if (state === "win" && level === LAST_LEVEL) {
