@@ -18,6 +18,7 @@ window.FrescoUI = (() => {
       this.levelTwo = $("level-two");
       this.levelOneStatus = $("level-one-status");
       this.levelTwoStatus = $("level-two-status");
+      this.level1Guide = $("level1-guide");
       this.score = $("score");
       this.best = $("best");
       this.time = $("time");
@@ -52,6 +53,7 @@ window.FrescoUI = (() => {
     }
 
     setLevelSelection(unlockedLevel, selectedLevel) {
+      this.level1Guide.hidden = selectedLevel !== 1;
       const levels = [
         { number: 1, button: this.levelOne, status: this.levelOneStatus },
         { number: 2, button: this.levelTwo, status: this.levelTwoStatus }
