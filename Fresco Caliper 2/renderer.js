@@ -495,16 +495,37 @@ window.FrescoRenderer = (() => {
     }
 
     drawGuard(guard, index) {
-      const ctx = this.ctx, x = guard.x, y = 232 + index * 3;
-      ctx.save(); ctx.translate(x, y);
-      ctx.fillStyle = guard.alert > 0 ? "#a13d30" : "#49616a";
+      const ctx = this.ctx;
+      const alertPulse = guard.alert > 0 ? .5 + .5 * Math.sin(guard.phase * 9) : 0;
+      const stride = Math.sin(guard.phase * 5) * 2.5;
+      const bob = Math.abs(stride) * .5;
+      const shake = guard.alert > 0 ? Math.sin(guard.phase * 22) * alertPulse * 1.5 : 0;
+      const x = guard.x + shake, y = 232 + index * 3 - bob;
+      ctx.save();
+      if (guard.alert > 0) {
+        ctx.globalAlpha = .2 + alertPulse * .22;
+        ctx.strokeStyle = "#ffb45c";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y - 7, 18 + alertPulse * 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.shadowColor = "#ff5b43";
+        ctx.shadowBlur = 5 + alertPulse * 10;
+      }
+      ctx.translate(x, y);
+      ctx.fillStyle = guard.alert > 0 ? alertPulse > .5 ? "#b84738" : "#8f3028" : "#49616a";
       ctx.beginPath(); ctx.arc(0, -13, 10, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#d4b28a"; ctx.fillRect(-8, -4, 16, 21);
-      ctx.fillStyle = "#493327"; ctx.fillRect(-8, 17, 6, 12); ctx.fillRect(2, 17, 6, 12);
+      ctx.fillStyle = "#493327";
+      ctx.fillRect(-8 + stride, 17, 6, 12);
+      ctx.fillRect(2 - stride, 17, 6, 12);
       ctx.fillStyle = "#ddc386"; ctx.fillRect(-9, -17, 18, 5);
       if (guard.alert > 0) {
-        ctx.fillStyle = "#a63f32"; ctx.font = "bold 18px Georgia"; ctx.textAlign = "center";
-        ctx.fillText("!", 0, -31);
+        ctx.fillStyle = "#a63f32";
+        ctx.font = `bold ${16 + alertPulse * 4}px Georgia`;
+        ctx.textAlign = "center";
+        ctx.fillText("!", 0, -31 - Math.sin(guard.phase * 8) * 2);
       }
       ctx.restore();
     }

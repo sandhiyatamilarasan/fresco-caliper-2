@@ -2,6 +2,7 @@
     (() => {
       const config = window.FrescoConfig;
       const W = config.WIDTH, H = config.HEIGHT;
+      const PATROL_MIN_X = 130, PATROL_MAX_X = W - 135;
       const LEVELS = config.LEVELS;
       const LAST_LEVEL = Math.max(...Object.keys(LEVELS).map(Number));
       const MOSAIC_WIDTHS = config.MOSAIC_WIDTHS;
@@ -271,7 +272,8 @@
         playerVelocity = 0;
         touchTargetX = null;
         sentries = settings.sentries.map((guard, index) => ({
-          ...guard, home: guard.x, alert: 0, heard: false, phase: index * 2
+          ...guard, home: guard.x, velocity: guard.direction * guard.speed,
+          alert: 0, heard: false, phase: index * 2
         }));
         particles = [];
         ui.eyebrow.textContent = `✦ Shift ${level} · ${level === 1 ? "First Fresco" : level === 2 ? "Rising Challenge" : level === 3 ? "Upper Dome" : level === 4 ? "Louder Workshop" : "Grand Fresco"} ✦`;
@@ -369,7 +371,10 @@
       }
       function alertSentries(reason) {
         let fresh = false;
+        const hearingMultiplier = reason === "fast" ? 1.5 : reason === "wrong" ? 2 : 1;
+        const hearingRange = settings.hearingRadius * hearingMultiplier;
         for (const guard of sentries) {
+          if (Math.abs(guard.x - 505) > hearingRange) continue;
           guard.alert = Math.max(guard.alert, settings.alertDuration);
           if (!guard.heard) { fresh = true; guard.heard = true; }
         }
@@ -399,8 +404,7 @@
         lastAdjustAt = elapsed;
         noise = Math.min(100, noise + settings.noise);
         const wrong = !getMeasurement().withinTolerance;
-        const heardNearby = sentries.some((guard) => Math.abs(guard.x - 505) <= settings.hearingRadius);
-        if (wrong || quick || heardNearby) alertSentries(quick ? "fast" : wrong ? "wrong" : "sound");
+        alertSentries(quick ? "fast" : wrong ? "wrong" : "sound");
         setMessage(quick ? "A hurried scrape rings out!" : "Lime plaster setting...", 1.0);
         syncHud();
       }
@@ -533,17 +537,31 @@
         if (exiting && playerX >= 850) { showTransition(); return; }
         for (const guard of sentries) {
           guard.phase += dt * 2;
-          if (guard.alert > 0) {
+          const wasAlerted = guard.alert > 0;
+          let targetVelocity;
+          if (wasAlerted) {
             guard.alert = Math.max(0, guard.alert - dt);
             const targetX = exiting ? playerX : 505;
             const speed = exiting ? guard.speed * settings.chaseMultiplier : guard.speed * 1.05;
-            guard.x += Math.sign(targetX - guard.x) * speed * dt;
+            targetVelocity = Math.sign(targetX - guard.x) * speed;
             if (guard.alert === 0) guard.heard = false;
-            if (exiting && Math.abs(guard.x - playerX) < 30) { showLoss("A sentry caught you on the way to the exit."); return; }
           } else {
-            guard.x += guard.direction * guard.speed * dt;
-            if (guard.x > 825 || guard.x < 130) guard.direction *= -1;
-            guard.x += Math.sin(guard.phase) * 3 * dt;
+            const turnDistance = guard.speed * .25;
+            if (guard.direction > 0 && guard.x >= PATROL_MAX_X - turnDistance) guard.direction = -1;
+            else if (guard.direction < 0 && guard.x <= PATROL_MIN_X + turnDistance) guard.direction = 1;
+            targetVelocity = guard.direction * guard.speed;
+          }
+          const acceleration = guard.speed * (wasAlerted ? 8 : 4);
+          const velocityChange = Math.max(-acceleration * dt, Math.min(acceleration * dt, targetVelocity - guard.velocity));
+          guard.velocity += velocityChange;
+          guard.x += guard.velocity * dt;
+          if (!wasAlerted && (guard.x < PATROL_MIN_X || guard.x > PATROL_MAX_X)) {
+            guard.x = Math.max(PATROL_MIN_X, Math.min(PATROL_MAX_X, guard.x));
+            guard.velocity = 0;
+          }
+          if (wasAlerted && exiting && Math.abs(guard.x - playerX) < 30) {
+            showLoss("A sentry caught you on the way to the exit.");
+            return;
           }
         }
         for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.life -= dt; }
