@@ -17,6 +17,7 @@
       ];
       const MOSAIC_PATTERNS = ["vein", "diamond", "cross", "sun"];
       const SCORE_KEY = config.SCORE_KEY;
+      const SOUND_MUTED_KEY = "fresco-caliper-sound-muted";
       const canvas = document.getElementById("game");
       const renderer = new window.FrescoRenderer.Renderer(canvas);
       renderer.initialize();
@@ -37,6 +38,73 @@
       let touchTargetX = null;
       let caliperDrag = null, caliperWheelRemainder = 0;
       let caliperVisual = 14;
+      let muted = readSoundMuted(), audioContext = null, audioUnavailable = false;
+
+      function readSoundMuted() {
+        try { return window.localStorage.getItem(SOUND_MUTED_KEY) === "true"; }
+        catch (error) { console.warn("Could not read the sound preference.", error); return false; }
+      }
+      function saveSoundMuted() {
+        try { window.localStorage.setItem(SOUND_MUTED_KEY, String(muted)); }
+        catch (error) { console.warn("Could not save the sound preference.", error); }
+      }
+      function getAudioContext() {
+        if (audioContext || audioUnavailable) return audioContext;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        try { audioContext = new AudioContextClass(); }
+        catch (error) {
+          audioUnavailable = true;
+          console.warn("Could not initialize game audio.", error);
+        }
+        return audioContext;
+      }
+      function activateAudio() {
+        if (muted) return;
+        const context = getAudioContext();
+        if (context && context.state === "suspended") {
+          context.resume().catch((error) => console.warn("Could not resume game audio.", error));
+        }
+      }
+      function playTone(frequency, delay, duration, type = "sine", volume = .06) {
+        if (muted) return;
+        const context = getAudioContext();
+        if (!context) return;
+        activateAudio();
+        const start = context.currentTime + delay;
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + .012);
+        gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.onended = () => {
+          oscillator.disconnect();
+          gain.disconnect();
+        };
+        oscillator.start(start);
+        oscillator.stop(start + duration);
+      }
+      function playAdjustmentSound() {
+        playTone(440, 0, .055, "triangle", .035);
+        playTone(660, .025, .045, "sine", .02);
+      }
+      function playSortSound(correct) {
+        if (correct) {
+          playTone(660, 0, .12, "triangle");
+          playTone(880, .09, .16, "sine");
+        } else {
+          playTone(220, 0, .16, "triangle", .07);
+          playTone(165, .11, .2, "sawtooth", .045);
+        }
+      }
+      function playOutcomeSound(success) {
+        const notes = success ? [523, 659, 784, 1047] : [392, 330, 262, 196];
+        notes.forEach((note, index) => playTone(note, index * .14, .28, "triangle", .055));
+      }
 
       function createMosaicParts(widths) {
         return widths.map((width, index) => ({
@@ -217,6 +285,7 @@
       }
       function showLoss(reason) {
         if (state === "win" || state === "complete" || state === "loss" || state === "transition") return;
+        playOutcomeSound(false);
         state = "loss";
         exiting = false;
         ui.eyebrow.textContent = "✦ Shift Over ✦";
@@ -233,6 +302,7 @@
       }
       function showTimeUp() {
         if (state !== "playing") return;
+        playOutcomeSound(false);
         state = "timeup";
         exiting = false;
         pendingLevel = level < LAST_LEVEL ? level + 1 : 0;
@@ -250,6 +320,7 @@
       }
       function showTransition() {
         if (state !== "playing" || sorted < settings.parts || timeLeft <= 0) return;
+        playOutcomeSound(true);
         score += Math.max(0, Math.floor(timeLeft)) * 2;
         saveBest();
         if (level === LAST_LEVEL) {
@@ -319,6 +390,7 @@
         if (next === caliper) return;
         measurementResult = "";
         caliper = next;
+        playAdjustmentSound();
         dry = settings.dryTime;
         const quick = elapsed - lastAdjustAt < settings.quickWindow;
         lastAdjustAt = elapsed;
@@ -334,6 +406,7 @@
         if (state !== "playing" || sorted >= settings.parts) return;
         sortAttempts++;
         const measurement = getMeasurement();
+        playSortSound(measurement.withinTolerance);
         if (measurement.withinTolerance) {
           score += 10;
           const part = mosaicParts[sorted];
@@ -590,6 +663,7 @@
       }
 
       ui.primary.addEventListener("click", () => {
+        activateAudio();
         if (state === "paused") { showPause(); return; }
         if (state === "title" || state === "win" || state === "complete") startRun();
       });
@@ -607,6 +681,12 @@
         syncHud();
       });
       ui.width.addEventListener("input", () => adjust(0, true));
+      ui.soundToggle.addEventListener("click", () => {
+        muted = !muted;
+        saveSoundMuted();
+        ui.setSoundMuted(muted);
+        activateAudio();
+      });
       ui.lock.addEventListener("click", lockPart);
       ui.pause.addEventListener("click", showPause);
       ui.exit.addEventListener("click", beginExit);
@@ -682,6 +762,7 @@
       });
 
       ui.best.textContent = String(best);
+      ui.setSoundMuted(muted);
       syncHud();
       requestAnimationFrame(frame);
     })();

@@ -32,12 +32,13 @@ High up on the scaffolding of a Renaissance dome workshop, glazed mosaic tiles r
 | Adjust Min Width | `↑` / `↓` | On-screen `Min −` / `+` buttons |
 | Adjust Max Width | `←` / `→` | On-screen `Max −` / `+` buttons |
 | Re-wet Plaster | `R` | On-screen `💧 Re-wet (R)` button |
+| Toggle Sound | — | On-screen Sound button |
 
 ## Features
 
 - Warm Renaissance fresco palette (terracotta, ochre, lime-plaster white, faded blue) rendered on a responsive 16:9 high-DPI HTML5 Canvas.
 - Object-oriented architecture (`Game`, `Tile`, `Caliper`, `Bin`, `Sentry`, `NoiseMeter`) driven by `requestAnimationFrame` with delta time.
-- Dynamic bin orders, drying plaster countdowns, proximity-based sentry acoustics, and synthesized Web Audio feedback with mute toggle.
+- Dynamic bin orders, drying plaster countdowns, proximity-based sentry acoustics, and synthesized Web Audio cues for caliper adjustments, sorting outcomes, and shift success or failure. The Sound button mutes or restores effects and remembers your preference.
 - A finite Level 2 workshop with a distinct Renaissance dome scene, faster moving parts, four tighter width challenges, a second sentry, and a dedicated completion screen.
 - An unlockable Level 3 master scaffold with edge-width mosaic queues, a two-part preview, automatic wet/dry gate cycles, louder sentry responses, and win/lose conditions.
 - Persistent high score saved in `localStorage` (with safe fallback).

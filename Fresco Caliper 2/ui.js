@@ -30,10 +30,17 @@ window.FrescoUI = (() => {
       this.caliperPlus = $("caliper-plus");
       this.lock = $("lock");
       this.pause = $("pause");
+      this.soundToggle = $("sound-toggle");
       this.hint = $("hint");
       this.moveLeft = $("move-left");
       this.moveRight = $("move-right");
       this.exit = $("exit");
+    }
+
+    setSoundMuted(muted) {
+      this.soundToggle.textContent = muted ? "Sound: Off" : "Sound: On";
+      this.soundToggle.setAttribute("aria-label", muted ? "Unmute game sound" : "Mute game sound");
+      this.soundToggle.setAttribute("aria-pressed", String(muted));
     }
 
     sync(state) {
