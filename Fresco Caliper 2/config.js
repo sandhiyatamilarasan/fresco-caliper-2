@@ -11,7 +11,7 @@ window.FrescoConfig = Object.freeze({
   NOISE_ALERT_RESET: 30,
   SCORE_KEY: "fresco-caliper-mosaic-rush-best",
   LEVELS: Object.freeze({
-    1: { parts: 8, time: 60, tolerance: 3, dryTime: 1, hearingRadius: 95, quickWindow: .8, noise: 7, alertDuration: 4, chaseMultiplier: 1.15,
+    1: { parts: 8, time: 90, tolerance: 3, dryTime: 1, hearingRadius: 95, quickWindow: .8, noise: 7, alertDuration: 4, chaseMultiplier: 1.15,
       sentries: [{ x: 300, direction: 1, speed: 48 }] },
     2: { parts: 10, time: 50, tolerance: 2, dryTime: 1.25, hearingRadius: 150, quickWindow: 1.5, noise: 10, alertDuration: 4.5, chaseMultiplier: 1.3,
       sentries: [{ x: 310, direction: 1, speed: 65 }, { x: 700, direction: -1, speed: 70 }] },
@@ -22,6 +22,7 @@ window.FrescoConfig = Object.freeze({
     5: { parts: 16, time: 200, tolerance: 2, dryTime: 2.25, hearingRadius: 220, quickWindow: 3.2, noise: 16, alertDuration: 5.5, chaseMultiplier: 1.7,
       sentries: [{ x: 280, direction: 1, speed: 125 }, { x: 510, direction: -1, speed: 135 }, { x: 760, direction: 1, speed: 145 }] }
   }),
+  LEVEL_ONE_PART_WIDTHS: Object.freeze([9, 12, 15, 18, 10, 13, 16, 19]),
   MOSAIC_WIDTHS: Object.freeze([10, 16, 13, 19, 11, 15, 18, 12, 17, 14, 20, 9, 8, 15, 12, 18]),
   SORT_LANES: Object.freeze([
     Object.freeze({ min: 8, max: 10 }),

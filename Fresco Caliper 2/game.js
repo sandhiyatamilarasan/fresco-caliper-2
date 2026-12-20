@@ -6,6 +6,7 @@
       const LEVELS = config.LEVELS;
       const LAST_LEVEL = Math.max(...Object.keys(LEVELS).map(Number));
       const MOSAIC_WIDTHS = config.MOSAIC_WIDTHS;
+      const LEVEL_ONE_PART_WIDTHS = config.LEVEL_ONE_PART_WIDTHS;
       const SORT_LANES = config.SORT_LANES;
       const LANE_LAYOUT = config.SORT_LANE_LAYOUT;
       const MOSAIC_PALETTES = [
@@ -299,7 +300,7 @@
         transitionTime = 0; pendingLevel = 0;
         timeLeft = settings.time; sorted = 0; sortAttempts = 0; caliper = 14;
         plasterTimeLeft = config.PLASTER_DRY_LIMIT;
-        partWidths = MOSAIC_WIDTHS.slice(0, settings.parts);
+        partWidths = (level === 1 ? LEVEL_ONE_PART_WIDTHS : MOSAIC_WIDTHS).slice(0, settings.parts);
         mosaicParts = createMosaicParts(partWidths);
         sortedParts = [];
         movingParts = [];
