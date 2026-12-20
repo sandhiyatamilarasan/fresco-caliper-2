@@ -637,7 +637,7 @@
           state, level, settings, score, best, timeLeft, sorted, caliper: displayedCaliper, dry,
           noise, alerts, noiseWarning: getNoiseWarning(), elapsed, message, messageTime, particles, sentries,
           playerX, playerVelocity, currentTarget,
-          currentPart: mosaicParts[sorted], sortedParts, movingParts
+          currentPart: mosaicParts[sorted], nextPart: mosaicParts[sorted + 1], sortedParts, movingParts
         });
       }
       function frame(now) {

@@ -48,6 +48,7 @@ window.FrescoRenderer = (() => {
       state.sentries.forEach((guard, index) => this.drawGuard(guard, index));
       this.drawPlayer(state.playerX, state.playerVelocity, state.elapsed);
       if (state.sorted < state.settings.parts) this.drawMosaic(state);
+      this.drawLevelTwoTargets(state);
       this.drawMovingMosaics(state);
       this.drawCaliper(state);
 
@@ -86,17 +87,18 @@ window.FrescoRenderer = (() => {
     drawDome(state) {
       const ctx = this.ctx, W = this.width, H = this.height;
       const beginner = state.level === 1;
+      const levelTwo = state.level === 2;
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, beginner ? "#e5d7b3" : "#d9b676");
-      sky.addColorStop(.38, beginner ? "#cbb88f" : "#b98b59");
-      sky.addColorStop(.72, beginner ? "#9b8060" : "#7f5a3e");
-      sky.addColorStop(1, beginner ? "#6a503b" : "#503521");
+      sky.addColorStop(0, beginner ? "#e5d7b3" : levelTwo ? "#c7b99b" : "#d9b676");
+      sky.addColorStop(.38, beginner ? "#cbb88f" : levelTwo ? "#a9916c" : "#b98b59");
+      sky.addColorStop(.72, beginner ? "#9b8060" : levelTwo ? "#715943" : "#7f5a3e");
+      sky.addColorStop(1, beginner ? "#6a503b" : levelTwo ? "#443629" : "#503521");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
       ctx.save();
       ctx.globalAlpha = beginner ? .84 : .92;
-      ctx.fillStyle = beginner ? "#c6aa79" : "#ad7e4d";
+      ctx.fillStyle = beginner ? "#c6aa79" : levelTwo ? "#957448" : "#ad7e4d";
       ctx.beginPath();
       ctx.moveTo(0, 190);
       ctx.quadraticCurveTo(480, -80, 960, 190);
@@ -105,16 +107,16 @@ window.FrescoRenderer = (() => {
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = beginner ? "rgba(104,78,49,.28)" : "rgba(91,57,35,.44)";
-      ctx.lineWidth = beginner ? 7 : 10;
+      ctx.strokeStyle = beginner ? "rgba(104,78,49,.28)" : levelTwo ? "rgba(58,43,29,.62)" : "rgba(91,57,35,.44)";
+      ctx.lineWidth = beginner ? 7 : levelTwo ? 12 : 10;
       ctx.beginPath();
       ctx.moveTo(0, 190);
       ctx.quadraticCurveTo(480, -80, 960, 190);
       ctx.stroke();
 
-      ctx.strokeStyle = beginner ? "rgba(116,88,57,.48)" : "rgba(91,57,35,.44)";
+      ctx.strokeStyle = beginner ? "rgba(116,88,57,.48)" : levelTwo ? "rgba(67,48,31,.7)" : "rgba(91,57,35,.44)";
       ctx.lineWidth = beginner ? 2 : 3;
-      const ribCount = beginner ? 8 : 12;
+      const ribCount = beginner ? 8 : levelTwo ? 15 : 12;
       for (let i = 0; i <= ribCount; i++) {
         const t = i / ribCount;
         const x = 70 + t * 820;
@@ -127,14 +129,14 @@ window.FrescoRenderer = (() => {
       }
 
       ctx.lineWidth = beginner ? 1 : 2;
-      for (let y = 72; y < 250; y += beginner ? 44 : 31) {
+      for (let y = 72; y < 250; y += beginner ? 44 : levelTwo ? 25 : 31) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.quadraticCurveTo(480, y - 82 - Math.abs(y - 140) * .24, 960, y);
         ctx.stroke();
       }
 
-      ctx.fillStyle = beginner ? "#d4bd91" : "#c09a63";
+      ctx.fillStyle = beginner ? "#d4bd91" : levelTwo ? "#b49a6c" : "#c09a63";
       ctx.beginPath();
       ctx.arc(480, 86, 52, Math.PI, 0);
       ctx.lineTo(532, 86);
@@ -143,11 +145,11 @@ window.FrescoRenderer = (() => {
       ctx.lineTo(428, 86);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = beginner ? "#8d704b" : "#70462f";
+      ctx.strokeStyle = beginner ? "#8d704b" : levelTwo ? "#5d432c" : "#70462f";
       ctx.lineWidth = beginner ? 4 : 5;
       ctx.stroke();
 
-      ctx.fillStyle = beginner ? "#829c91" : "#5d7a7a";
+      ctx.fillStyle = beginner ? "#829c91" : levelTwo ? "#536e70" : "#5d7a7a";
       ctx.beginPath();
       ctx.arc(480, 92, 28, Math.PI, 0);
       ctx.lineTo(508, 92);
@@ -156,11 +158,11 @@ window.FrescoRenderer = (() => {
       ctx.lineTo(452, 92);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = beginner ? "#ead7ad" : "#d7b66f";
+      ctx.strokeStyle = beginner ? "#ead7ad" : levelTwo ? "#d3b775" : "#d7b66f";
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      ctx.fillStyle = beginner ? "rgba(93,78,56,.12)" : "rgba(79,64,41,.18)";
+      ctx.fillStyle = beginner ? "rgba(93,78,56,.12)" : levelTwo ? "rgba(50,39,28,.26)" : "rgba(79,64,41,.18)";
       ctx.fillRect(0, 244, W, 86);
       ctx.restore();
 
@@ -198,6 +200,7 @@ window.FrescoRenderer = (() => {
     drawScaffold(state) {
       const ctx = this.ctx, W = this.width;
       const beginner = state.level === 1;
+      const levelTwo = state.level === 2;
       const supportSpacing = beginner ? 150 : 118;
 
       ctx.fillStyle = beginner ? "#644a32" : "#4a3020";
@@ -232,6 +235,22 @@ window.FrescoRenderer = (() => {
           ctx.lineTo(x - 8, 318);
         }
         ctx.stroke();
+      }
+
+      if (levelTwo) {
+        ctx.fillStyle = "#493727";
+        ctx.fillRect(0, 226, W, 7);
+        ctx.fillStyle = "#bd9b64";
+        ctx.fillRect(0, 226, W, 2);
+        ctx.strokeStyle = "rgba(64,46,31,.85)";
+        ctx.lineWidth = 3;
+        for (let x = 34; x < W; x += 96) {
+          ctx.beginPath();
+          ctx.moveTo(x, 233);
+          ctx.lineTo(x + 48, 258);
+          ctx.lineTo(x + 96, 233);
+          ctx.stroke();
+        }
       }
 
       ctx.fillStyle = beginner ? "#5d432e" : "#44301f";
@@ -277,6 +296,7 @@ window.FrescoRenderer = (() => {
     drawCentralWalkway(state) {
       const ctx = this.ctx;
       const beginner = state.level === 1;
+      const levelTwo = state.level === 2;
 
       ctx.fillStyle = beginner ? "#94734d" : "#7e5b3b";
       ctx.fillRect(0, 260, 960, 64);
@@ -318,7 +338,11 @@ window.FrescoRenderer = (() => {
       ctx.fillStyle = beginner ? "rgba(53,42,29,.72)" : "rgba(46,34,24,.86)";
       ctx.font = beginner ? "bold 11px system-ui" : "bold 12px system-ui";
       ctx.textAlign = "center";
-      ctx.fillText(beginner ? "SENTRY WALKWAY · KEEP QUIET" : "CENTRAL WALKWAY · SOUND CARRIES", 480, 252);
+      ctx.fillText(
+        beginner ? "SENTRY WALKWAY · KEEP QUIET" : levelTwo ? "DUAL SENTRIES · WATCH THE WALKWAY" : "CENTRAL WALKWAY · SOUND CARRIES",
+        480,
+        252
+      );
       ctx.textAlign = "left";
     }
 
@@ -328,6 +352,7 @@ window.FrescoRenderer = (() => {
       const laneStarts = layout.starts;
       const laneWidth = layout.width;
       const beginner = state.level === 1;
+      const levelTwo = state.level === 2;
       const beginnerLaneColors = [
         { header: "#d8b7a5", body: "#ead9cb", border: "#8e6454" },
         { header: "#e1ca91", body: "#eee3c5", border: "#947a45" },
@@ -355,6 +380,27 @@ window.FrescoRenderer = (() => {
         ctx.strokeStyle = beginner ? laneColors.border : "#68472f";
         ctx.lineWidth = beginner ? 2 : 3;
         ctx.strokeRect(x, 365, laneWidth, 34);
+
+        if (levelTwo) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(228,211,172,.38)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x + laneWidth / 2, 399);
+          ctx.lineTo(x + laneWidth / 2, 497);
+          for (let row = 1; row < layout.rows; row++) {
+            const dividerY = layout.firstTileY + (layout.rows - row) * layout.rowStep - 1;
+            ctx.moveTo(x, dividerY);
+            ctx.lineTo(x + laneWidth, dividerY);
+          }
+          ctx.stroke();
+          ctx.fillStyle = "#f1dfb8";
+          ctx.font = "bold 9px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillText("A", x + laneWidth / 2 - layout.columnStep / 2, 414);
+          ctx.fillText("B", x + laneWidth / 2 + layout.columnStep / 2, 414);
+          ctx.restore();
+        }
 
         ctx.fillStyle = beginner ? "#3f352a" : "#553827";
         ctx.textAlign = "center";
@@ -416,6 +462,38 @@ window.FrescoRenderer = (() => {
         ? `MATCH THIS WIDTH · ${part.width} units`
         : `INCOMING · ${part.width} units`, layout.sourceX, y + height + 18);
       ctx.textAlign = "left";
+    }
+
+    drawLevelTwoTargets(state) {
+      if (state.level !== 2 || state.sorted >= state.settings.parts) return;
+      const ctx = this.ctx;
+      const targets = [
+        { label: "CURRENT TARGET", part: state.currentPart, x: 700, fill: "#f0dfbb", border: "#8b633d" },
+        { label: "NEXT TARGET", part: state.nextPart, x: 812, fill: "#d8e1d6", border: "#58716a" }
+      ];
+
+      ctx.save();
+      for (const target of targets) {
+        this.roundedRect(target.x, 86, 104, 76, 6, target.fill, target.border);
+        ctx.fillStyle = "#493a2a";
+        ctx.font = "bold 9px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(target.label, target.x + 52, 102);
+        if (!target.part) {
+          ctx.font = "11px system-ui";
+          ctx.fillText("No next part", target.x + 52, 130);
+          continue;
+        }
+
+        const lane = this.lanes.find((candidate) =>
+          target.part.width >= candidate.min && target.part.width <= candidate.max
+        );
+        ctx.font = "bold 17px Georgia";
+        ctx.fillText(`${target.part.width} units`, target.x + 52, 125);
+        ctx.font = "10px system-ui";
+        ctx.fillText(lane ? `Lane ${lane.min}–${lane.max}` : "No matching lane", target.x + 52, 146);
+      }
+      ctx.restore();
     }
 
     drawMovingMosaics(state) {
