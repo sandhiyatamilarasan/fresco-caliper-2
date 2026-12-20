@@ -16,7 +16,7 @@ High up on the scaffolding of a Renaissance dome workshop, glazed mosaic tiles r
    - **Wrong bin:** `-5` points
    - **Missed / Reject bin:** `-2` points
    - **Drying plaster:** Sort each mosaic within 12 seconds; the plaster timer resets after each correct sort and pausing stops the countdown.
-3. **Avoid the Sentries:** Sound-sensitive sentries patrol the central walkway, slowing smoothly as they turn. Adjustments alert only guards within hearing range; hurried adjustments and incorrect measurements carry farther. Alerted sentries glow and pulse while they investigate. Noise slowly decays over time.
+3. **Avoid the Sentries:** Sound-sensitive sentries patrol the central walkway, slowing smoothly as they turn. Adjustments alert only guards within hearing range; hurried adjustments and incorrect measurements carry farther. Alerted sentries glow and pulse while they investigate. The Noise Meter warns at **40%**; reaching **60%** alerts all sentries. Noise slowly decays, and the warning clears after it falls below **30%**.
 4. **Keep Plaster Wet:** Levels 1 and 2 gates dry over **15 seconds**; press `R` (or tap **Re-wet**) to refresh a locked gate for **3 points** and extra noise. Level 3 cycles through a **9-second wet window** and a **4-second lock**; wait for a dry gate to cycle back rather than re-wetting it.
 5. **Complete Level 1:** Survive the **90-second** shift. Completing a bin's 4-tile order rotates that bin to a fresh target range.
 6. **Enter the Renaissance Dome Workshop (Level 2):** Sort all **8** mosaic parts into four narrower width ranges before the **90-second** timer expires. Wrongly sorted parts return to the kiln queue; correct parts stay sorted.

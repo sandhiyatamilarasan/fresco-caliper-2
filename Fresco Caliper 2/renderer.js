@@ -54,7 +54,17 @@ window.FrescoRenderer = (() => {
       ctx.fillStyle = "rgba(55,38,25,.75)"; ctx.fillRect(24, 28, 180, 36);
       ctx.fillStyle = "#fbf3e5"; ctx.font = "12px system-ui"; ctx.fillText("WORKSHOP NOISE", 34, 43);
       ctx.fillStyle = "#7a6651"; ctx.fillRect(34, 50, 158, 7);
-      ctx.fillStyle = state.noise > 60 ? "#b84738" : "#c29a4e"; ctx.fillRect(34, 50, 158 * state.noise / 100, 7);
+      const noiseIsHigh = state.noise >= window.FrescoConfig.NOISE_WARNING_THRESHOLD;
+      const noiseIsExcessive = state.noise >= window.FrescoConfig.NOISE_ALERT_THRESHOLD;
+      ctx.fillStyle = noiseIsExcessive ? "#b84738" : noiseIsHigh ? "#d5a548" : "#c29a4e";
+      ctx.fillRect(34, 50, 158 * state.noise / 100, 7);
+      if (state.noiseWarning) {
+        ctx.fillStyle = noiseIsExcessive ? "#ffb45c" : "#f0d4a0";
+        ctx.font = "bold 9px system-ui";
+        ctx.textAlign = "right";
+        ctx.fillText(noiseIsExcessive ? "HEARD!" : "LOUD", 190, 43);
+        ctx.textAlign = "left";
+      }
       ctx.fillStyle = "#493526"; ctx.font = "bold 15px Georgia"; ctx.fillText(`${state.sorted} / ${state.settings.parts} MOSAICS`, 770, 40);
 
       if (state.messageTime > 0 && state.message) {

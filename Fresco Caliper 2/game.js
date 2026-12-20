@@ -31,6 +31,7 @@
       let score = 0, levelStartScore = 0, best = readBest(), timeLeft = settings.time, sorted = 0, sortAttempts = 0;
       let plasterTimeLeft = null;
       let caliper = 14, dry = 0, noise = 0, alerts = 0, lastAdjustAt = -Infinity;
+      let noiseAlertActive = false;
       let currentTarget = MOSAIC_WIDTHS[0], playerX = 112, exiting = false, exitProgress = 0;
       let transitionTime = 0, pendingLevel = 0;
       let lastFrame = 0, elapsed = 0, message = "", messageTime = 0, measurementResult = "", particles = [];
@@ -142,6 +143,7 @@
           settings,
           plasterTimeLeft,
           alerts,
+          noiseWarning: getNoiseWarning(),
           caliper: displayedCaliper,
           dry,
           state,
@@ -263,7 +265,7 @@
         mosaicParts = createMosaicParts(partWidths);
         sortedParts = [];
         movingParts = [];
-        currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0;
+        currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0; noiseAlertActive = false;
         caliperDrag = null; caliperWheelRemainder = 0;
         lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0; measurementResult = "";
         caliperVisual = caliper;
@@ -372,7 +374,7 @@
       function alertSentries(reason) {
         let fresh = false;
         const hearingMultiplier = reason === "fast" ? 1.5 : reason === "wrong" ? 2 : 1;
-        const hearingRange = settings.hearingRadius * hearingMultiplier;
+        const hearingRange = reason === "excessive" ? Infinity : settings.hearingRadius * hearingMultiplier;
         for (const guard of sentries) {
           if (Math.abs(guard.x - 505) > hearingRange) continue;
           guard.alert = Math.max(guard.alert, settings.alertDuration);
@@ -381,9 +383,24 @@
         if (fresh) {
           alerts++;
           score -= 15;
-          noise = Math.min(100, noise + (reason === "wrong" ? settings.noise * 2 : settings.noise));
-          setMessage("SENTRIES ALERTED  -15", 1.5);
+          if (reason !== "excessive") {
+            noise = Math.min(100, noise + (reason === "wrong" ? settings.noise * 2 : settings.noise));
+          }
+          setMessage(reason === "excessive" ? "TOO MUCH NOISE — SENTRIES ALERTED!" : "SENTRIES ALERTED  -15", 2);
           syncHud();
+        }
+      }
+      function getNoiseWarning() {
+        if (noiseAlertActive) return "Excessive noise! The sentries are investigating.";
+        if (noise >= config.NOISE_WARNING_THRESHOLD) return "Noise is high. Slow down before the sentries hear you.";
+        return "";
+      }
+      function updateNoiseDetection() {
+        if (noiseAlertActive && noise <= config.NOISE_ALERT_RESET) noiseAlertActive = false;
+        if (!noiseAlertActive && noise >= config.NOISE_ALERT_THRESHOLD) {
+          noiseAlertActive = true;
+          alertSentries("excessive");
+          setMessage("TOO MUCH NOISE — SENTRIES ALERTED!", 2);
         }
       }
       function adjust(delta, fromSlider = false) {
@@ -392,6 +409,8 @@
         if (dry > 0) {
           alertSentries("fast");
           setMessage(`PLASTER DRYING  ${dry.toFixed(1)}s`, .8);
+          updateNoiseDetection();
+          syncHud();
           return;
         }
         const next = fromSlider ? Number(ui.width.value) : Math.max(8, Math.min(20, caliper + delta));
@@ -406,6 +425,7 @@
         const wrong = !getMeasurement().withinTolerance;
         alertSentries(quick ? "fast" : wrong ? "wrong" : "sound");
         setMessage(quick ? "A hurried scrape rings out!" : "Lime plaster setting...", 1.0);
+        updateNoiseDetection();
         syncHud();
       }
       function lockPart() {
@@ -442,6 +462,7 @@
           measurementResult = `Incorrect — caliper ${caliper} is outside ${measurement.minimum}–${measurement.maximum} units; move ${Math.abs(measurement.adjustment)} unit${Math.abs(measurement.adjustment) === 1 ? "" : "s"} ${direction}.`;
           setMessage(`INCORRECT — CALIPER ${caliper}; RANGE ${measurement.minimum}–${measurement.maximum}`, 1.4);
         }
+        updateNoiseDetection();
         syncHud();
       }
       function beginExit() {
@@ -508,6 +529,7 @@
         updatePartTransfers(dt);
         dry = Math.max(0, dry - dt);
         noise = Math.max(0, noise - 6 * dt);
+        updateNoiseDetection();
         if (exiting) {
           exitProgress += dt;
           const desiredVelocity = 155;
@@ -574,7 +596,7 @@
         const displayedCaliper = caliperDrag ? caliperDrag.preview : caliper;
         renderer.draw({
           state, level, settings, score, best, timeLeft, sorted, caliper: displayedCaliper, dry,
-          noise, alerts, elapsed, message, messageTime, particles, sentries,
+          noise, alerts, noiseWarning: getNoiseWarning(), elapsed, message, messageTime, particles, sentries,
           playerX, playerVelocity, currentTarget,
           currentPart: mosaicParts[sorted], sortedParts, movingParts
         });

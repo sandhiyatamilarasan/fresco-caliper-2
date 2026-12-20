@@ -40,7 +40,7 @@
             <li><strong>Sort:</strong> Press Space when the measurement is within the level's inclusive width tolerance. Correct mosaics are displayed in the lane matching their width.</li>
             <li><strong>Beat the drying plaster:</strong> Sort each mosaic within 12 seconds. The timer resets after each correct sort; pausing stops it. If it expires, the shift is lost.</li>
             <li><strong>Other keys:</strong> A / D move, E enters the exit, P / Escape pauses, and Enter begins or resumes a shift.</li>
-            <li><strong>Stay quiet:</strong> Sentries patrol the walkway and react to sound. Alerts cost 15 points; being caught ends the shift.</li>
+            <li><strong>Stay quiet:</strong> Sentries patrol the walkway and react to sound. The Noise Meter warns at 40%; reaching 60% alerts every sentry, and it resets below 30%. Alerts cost 15 points; being caught ends the shift.</li>
             <li><strong>Escape:</strong> Sort every mosaic, then click the lit exit before the timer runs out. Complete all five shifts in order.</li>
           </ul>
           <div class="summary" id="summary" hidden></div>
@@ -63,6 +63,7 @@
         <span id="measurement-details"></span>
         <strong class="measurement-result" id="measurement-result" hidden></strong>
       </output>
+      <p class="noise-warning" id="noise-warning" role="alert" hidden></p>
       <div class="movement-controls" aria-label="Player movement">
         <button type="button" id="move-left" aria-label="Move left" aria-keyshortcuts="A">← A</button>
         <button type="button" id="move-right" aria-label="Move right" aria-keyshortcuts="D">D →</button>

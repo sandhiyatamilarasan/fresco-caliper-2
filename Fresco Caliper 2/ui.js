@@ -21,6 +21,7 @@ window.FrescoUI = (() => {
       this.accuracy = $("accuracy");
       this.parts = $("parts");
       this.alerts = $("alerts");
+      this.noiseWarning = $("noise-warning");
       this.width = $("width");
       this.widthValue = $("width-value");
       this.measurementStatus = $("measurement-status");
@@ -71,6 +72,10 @@ window.FrescoUI = (() => {
       );
       this.parts.textContent = `${state.sorted} / ${state.settings.parts}`;
       this.alerts.textContent = String(state.alerts);
+      this.noiseWarning.hidden = !state.noiseWarning;
+      if (this.noiseWarning.textContent !== state.noiseWarning) {
+        this.noiseWarning.textContent = state.noiseWarning;
+      }
       this.width.value = String(state.caliper);
       this.widthValue.textContent = `${state.caliper} units`;
       this.width.setAttribute("aria-valuetext", `${state.caliper} units`);

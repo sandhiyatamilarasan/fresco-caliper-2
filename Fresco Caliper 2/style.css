@@ -156,6 +156,16 @@
     .measurement-status .measurement-result[data-result="correct"] { color: #356145; }
     .measurement-status .measurement-result[data-result="incorrect"] { color: var(--red-dark); }
     .measurement-status span { color: var(--muted); }
+    .noise-warning {
+      grid-column: 1 / -1;
+      margin: -4px 0 0;
+      padding: 8px 12px;
+      border: 1px solid var(--red-dark);
+      color: var(--red-dark);
+      background: #f2d5be;
+      font: 700 13px/1.35 system-ui, sans-serif;
+      text-align: center;
+    }
     input[type="range"] { width: 100%; accent-color: var(--red); cursor: ew-resize; }
     .control-hint { grid-column: 1 / -1; margin: -4px 0 0; color: var(--muted); font: 12px/1.4 system-ui, sans-serif; text-align: center; }
     .space-button { min-width: 150px; }

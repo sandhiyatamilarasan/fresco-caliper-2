@@ -6,6 +6,9 @@ window.FrescoConfig = Object.freeze({
   MIN_CALIPER: 8,
   MAX_CALIPER: 20,
   PLASTER_DRY_LIMIT: 12,
+  NOISE_WARNING_THRESHOLD: 40,
+  NOISE_ALERT_THRESHOLD: 60,
+  NOISE_ALERT_RESET: 30,
   SCORE_KEY: "fresco-caliper-mosaic-rush-best",
   LEVELS: Object.freeze({
     1: { parts: 8, time: 60, tolerance: 3, dryTime: 1, hearingRadius: 95, quickWindow: .8, noise: 7, alertDuration: 4, chaseMultiplier: 1.15,
