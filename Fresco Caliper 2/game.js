@@ -253,11 +253,25 @@
         score = 0;
         loadLevel(1);
       }
+      function getOutcomeAccuracy() {
+        return sortAttempts ? Math.round((sorted / sortAttempts) * 100) : 0;
+      }
+      function setOutcomeSummary() {
+        ui.summary.hidden = false;
+        ui.summary.innerHTML = `
+          <div><span>Final score</span><strong>${score}</strong></div>
+          <div><span>High score</span><strong>${best}</strong></div>
+          <div><span>Accuracy</span><strong>${getOutcomeAccuracy()}%</strong></div>
+          <div><span>Parts sorted</span><strong>${sorted} / ${settings.parts}</strong></div>
+          <div><span>Sentry alerts</span><strong>${alerts}</strong></div>
+          <div><span>Time left</span><strong>${Math.max(0, Math.ceil(timeLeft))}s</strong></div>`;
+      }
       function loadLevel(nextLevel) {
         level = nextLevel;
         settings = LEVELS[level];
         levelStartScore = score;
         state = "playing";
+        ui.overlay.dataset.outcome = "playing";
         transitionTime = 0; pendingLevel = 0;
         timeLeft = settings.time; sorted = 0; sortAttempts = 0; caliper = 14;
         plasterTimeLeft = config.PLASTER_DRY_LIMIT;
@@ -295,33 +309,36 @@
         playOutcomeSound(false);
         state = "loss";
         exiting = false;
-        ui.eyebrow.textContent = "✦ Shift Over ✦";
-        ui.title.textContent = "Shift over";
-        ui.lead.textContent = reason;
         saveBest();
+        ui.overlay.dataset.outcome = "failure";
+        ui.eyebrow.textContent = "✦ Shift Failed ✦";
+        ui.title.textContent = "Shift Failed";
+        ui.lead.textContent = reason;
         ui.instructions.hidden = true;
-        ui.summary.hidden = true;
-        ui.primary.hidden = true;
-        ui.secondary.hidden = true;
-        transitionTime = 2;
+        setOutcomeSummary();
+        ui.primary.hidden = false;
+        ui.primary.textContent = "Retry Level";
+        ui.secondary.hidden = false;
+        ui.secondary.textContent = "Replay from Level 1";
         ui.overlay.hidden = false;
         syncHud();
       }
       function showTimeUp() {
         if (state !== "playing") return;
         playOutcomeSound(false);
-        state = "timeup";
+        state = "loss";
         exiting = false;
-        pendingLevel = level < LAST_LEVEL ? level + 1 : 0;
-        ui.eyebrow.textContent = "✦ Shift Over ✦";
-        ui.title.textContent = "Time Up";
-        ui.lead.textContent = level < LAST_LEVEL ? "The next shift is starting." : "Time ran out on the final shift.";
         saveBest();
+        ui.overlay.dataset.outcome = "failure";
+        ui.eyebrow.textContent = "✦ Shift Failed ✦";
+        ui.title.textContent = "Time Up";
+        ui.lead.textContent = `Time ran out before you completed Shift ${level}.`;
         ui.instructions.hidden = true;
-        ui.summary.hidden = true;
-        ui.primary.hidden = true;
-        ui.secondary.hidden = true;
-        transitionTime = 2;
+        setOutcomeSummary();
+        ui.primary.hidden = false;
+        ui.primary.textContent = "Retry Level";
+        ui.secondary.hidden = false;
+        ui.secondary.textContent = "Replay from Level 1";
         ui.overlay.hidden = false;
         syncHud();
       }
@@ -332,18 +349,20 @@
         saveBest();
         if (level === LAST_LEVEL) {
           state = "win";
+          ui.overlay.dataset.outcome = "victory";
           ui.eyebrow.textContent = "✦ Workshop Complete ✦";
-          ui.title.textContent = "Level 5 Complete";
+          ui.title.textContent = "Victory!";
           ui.lead.textContent = `You completed all ${LAST_LEVEL} shifts and escaped the workshop.`;
           ui.instructions.hidden = true;
-          ui.summary.hidden = false;
-          ui.summary.innerHTML = `<div><span>Final score</span><strong>${score}</strong></div><div><span>High score</span><strong>${best}</strong></div><div><span>Level reached</span><strong>${level}</strong></div>`;
+          setOutcomeSummary();
           ui.primary.hidden = false;
           ui.primary.textContent = "Play Again";
-          ui.secondary.hidden = true;
+          ui.secondary.hidden = false;
+          ui.secondary.textContent = "Replay Level 5";
         } else {
           pendingLevel = level + 1;
           state = "transition";
+          ui.overlay.dataset.outcome = "victory";
           ui.eyebrow.textContent = "✦ Shift Complete ✦";
           ui.title.textContent = `Level ${level} Complete`;
           ui.lead.textContent = "The next shift is ready.";
@@ -485,34 +504,11 @@
       }
       function update(dt) {
         elapsed += dt;
-        if (state === "timeup") {
+        if (state === "transition") {
+          updatePartTransfers(dt);
           transitionTime -= dt;
           if (transitionTime <= 0) {
-            if (pendingLevel) {
-              loadLevel(pendingLevel);
-            } else {
-              state = "complete";
-              ui.eyebrow.textContent = "✦ Workshop Complete ✦";
-              ui.title.textContent = "Time Up";
-              ui.lead.textContent = "Time ran out on the final shift.";
-              ui.instructions.hidden = true;
-              ui.summary.hidden = false;
-              ui.summary.innerHTML = `<div><span>Final score</span><strong>${score}</strong></div><div><span>High score</span><strong>${best}</strong></div><div><span>Level reached</span><strong>${level}</strong></div>`;
-              ui.primary.hidden = false;
-              ui.primary.textContent = "Play Again";
-              ui.secondary.hidden = true;
-              ui.overlay.hidden = false;
-              syncHud();
-            }
-          }
-          return;
-        }
-        if (state === "transition" || state === "loss") {
-          if (state === "transition") updatePartTransfers(dt);
-          transitionTime -= dt;
-          if (transitionTime <= 0) {
-            if (state === "transition") loadLevel(pendingLevel);
-            else restartCurrentLevel();
+            loadLevel(pendingLevel);
           }
           return;
         }
@@ -716,20 +712,20 @@
       ui.primary.addEventListener("click", () => {
         activateAudio();
         if (state === "paused") { showPause(); return; }
+        if (state === "loss") { restartCurrentLevel(); return; }
         if (state === "title" || state === "win" || state === "complete") startRun();
       });
       ui.secondary.addEventListener("click", () => {
+        if (state === "loss") { startRun(); return; }
+        if (state === "win" && level === LAST_LEVEL) {
+          const replayLevelStartScore = levelStartScore;
+          score = replayLevelStartScore;
+          loadLevel(LAST_LEVEL);
+          return;
+        }
         if (state !== "complete") return;
         if (level < LAST_LEVEL) { loadLevel(level + 1); return; }
-        state = "win";
-        ui.eyebrow.textContent = "✦ Workshop Complete ✦";
-        ui.title.textContent = "Shift complete";
-        ui.lead.textContent = `You completed all ${LAST_LEVEL} shifts and escaped the workshop.`;
-        ui.instructions.hidden = true;
-        ui.primary.textContent = "Play Again";
-        ui.secondary.hidden = true;
-        ui.overlay.hidden = false;
-        syncHud();
+        startRun();
       });
       ui.width.addEventListener("input", () => adjust(0, true));
       ui.soundToggle.addEventListener("click", () => {
@@ -798,7 +794,7 @@
         } else if (key === "p" || event.key === "Escape") {
           event.preventDefault();
           if (!event.repeat && ["playing", "paused"].includes(state)) showPause();
-        } else if (event.key === "Enter" && ["title", "paused", "win", "complete"].includes(state)) {
+        } else if (event.key === "Enter" && ["title", "paused", "win", "complete", "loss", "timeup"].includes(state)) {
           event.preventDefault();
           if (!event.repeat) ui.primary.click();
         }
