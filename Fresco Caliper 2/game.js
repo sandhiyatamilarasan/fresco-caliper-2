@@ -39,6 +39,10 @@
       let transitionTime = 0, pendingLevel = 0;
       let lastFrame = 0, elapsed = 0, message = "", messageTime = 0, measurementResult = "", particles = [];
       let sentries = [];
+      let activeSplitLane = 0;
+      let splitActiveParts = [null, null], splitNextPartIndices = [0, 1];
+      let splitCalipers = [14, 14], splitDry = [0, 0], splitPlasterTimers = [null, null];
+      let splitLastAdjustAt = [-Infinity, -Infinity];
       const movementKeys = new Set();
       let playerVelocity = 0;
       let touchTargetX = null;
@@ -171,7 +175,11 @@
           tolerance: settings.tolerance,
           minCaliper: config.MIN_CALIPER,
           maxCaliper: config.MAX_CALIPER,
-          measurementResult
+          measurementResult,
+          activeSplitLane,
+          activeParts: splitActiveParts,
+          splitCalipers,
+          splitPlasterTimers
         });
       }
       function setMessage(text, duration = 1.1) { message = text; messageTime = duration; }
@@ -192,7 +200,7 @@
           && inner.x + inner.width <= outer.x + outer.width
           && inner.y + inner.height <= outer.y + outer.height;
       }
-      function findLaneSlot(part, laneIndex) {
+      function findLaneSlot(part, laneIndex, splitLane = null) {
         const area = {
           x: LANE_LAYOUT.starts[laneIndex],
           y: LANE_LAYOUT.tileAreaTop,
@@ -201,6 +209,7 @@
         };
         const capacity = LANE_LAYOUT.columns * LANE_LAYOUT.rows;
         for (let slotIndex = 0; slotIndex < capacity; slotIndex++) {
+          if (splitLane !== null && slotIndex % LANE_LAYOUT.columns !== splitLane) continue;
           const candidate = LANE_LAYOUT.getTileBounds(laneIndex, slotIndex, part.width);
           if (!rectangleContains(area, candidate)) continue;
           const occupied = sortedParts.some((placed) => {
@@ -215,12 +224,16 @@
         const target = LANE_LAYOUT.getTileBounds(laneIndex, slotIndex, part.width);
         const targetX = target.x + target.width / 2;
         const targetY = target.y + target.height / 2;
+        const sourceX = level === 2
+          ? LANE_LAYOUT.sourceX + (part.splitLane === 0 ? -90 : 90)
+          : LANE_LAYOUT.sourceX;
         const startY = LANE_LAYOUT.sourceY + part.height / 2;
-        const distance = Math.abs(targetX - LANE_LAYOUT.sourceX) + Math.abs(targetY - startY);
+        const distance = Math.abs(targetX - sourceX) + Math.abs(targetY - startY);
         return {
           part,
           laneIndex,
           slotIndex,
+          sourceX,
           progress: 0,
           delay: movingParts.length * LANE_LAYOUT.launchSpacing,
           duration: Math.max(LANE_LAYOUT.minimumTravelTime, distance / LANE_LAYOUT.speed),
@@ -228,7 +241,7 @@
         };
       }
       function canMoveTransfer(transfer, progress, earlierTransfers, movingPartsSet) {
-        const bounds = LANE_LAYOUT.getTransferBounds(transfer.part, transfer.laneIndex, transfer.slotIndex, progress);
+        const bounds = LANE_LAYOUT.getTransferBounds(transfer.part, transfer.laneIndex, transfer.slotIndex, progress, transfer.sourceX);
         for (let laneIndex = 0; laneIndex < SORT_LANES.length; laneIndex++) {
           if (laneIndex !== transfer.laneIndex && rectanglesOverlap(bounds, LANE_LAYOUT.getLaneBounds(laneIndex))) return false;
         }
@@ -238,7 +251,7 @@
           if (rectanglesOverlap(bounds, placedBounds)) return false;
         }
         for (const earlier of earlierTransfers) {
-          const earlierBounds = LANE_LAYOUT.getTransferBounds(earlier.part, earlier.laneIndex, earlier.slotIndex, earlier.progress);
+          const earlierBounds = LANE_LAYOUT.getTransferBounds(earlier.part, earlier.laneIndex, earlier.slotIndex, earlier.progress, earlier.sourceX);
           if (rectanglesOverlap(bounds, earlierBounds)) return false;
         }
         return true;
@@ -259,7 +272,7 @@
             const progress = Math.min(1, transfer.progress + stepTime / transfer.duration);
             if (!canMoveTransfer(transfer, progress, earlierTransfers[index], movingPartsSet)) continue;
             transfer.progress = progress;
-            const bounds = LANE_LAYOUT.getTransferBounds(transfer.part, transfer.laneIndex, transfer.slotIndex, progress);
+            const bounds = LANE_LAYOUT.getTransferBounds(transfer.part, transfer.laneIndex, transfer.slotIndex, progress, transfer.sourceX);
             if (rectanglesOverlap(bounds, LANE_LAYOUT.getLaneBounds(transfer.laneIndex))) {
               transfer.enteredLane = true;
             }
@@ -277,6 +290,17 @@
         selectedLevel = levelToSelect;
         ui.setLevelSelection(unlockedLevel, selectedLevel);
         ui.primary.textContent = `Begin Level ${selectedLevel}`;
+      }
+      function selectSplitLane(splitLane) {
+        if (state !== "playing" || level !== 2 || !splitActiveParts[splitLane]) return;
+        if (caliperDrag) cancelCaliperDrag();
+        activeSplitLane = splitLane;
+        currentTarget = splitActiveParts[splitLane].width;
+        caliper = splitCalipers[splitLane];
+        dry = splitDry[splitLane];
+        plasterTimeLeft = splitPlasterTimers[splitLane];
+        measurementResult = "";
+        syncHud();
       }
       function getOutcomeAccuracy() {
         return sortAttempts ? Math.round((sorted / sortAttempts) * 100) : 0;
@@ -299,12 +323,32 @@
         ui.overlay.dataset.outcome = "playing";
         transitionTime = 0; pendingLevel = 0;
         timeLeft = settings.time; sorted = 0; sortAttempts = 0; caliper = 14;
-        plasterTimeLeft = config.PLASTER_DRY_LIMIT;
         partWidths = (level === 1 ? LEVEL_ONE_PART_WIDTHS : MOSAIC_WIDTHS).slice(0, settings.parts);
         mosaicParts = createMosaicParts(partWidths);
+        activeSplitLane = 0;
+        splitActiveParts = [null, null];
+        splitNextPartIndices = [0, 1];
+        splitCalipers = [caliper, caliper];
+        splitDry = [0, 0];
+        splitPlasterTimers = [null, null];
+        splitLastAdjustAt = [-Infinity, -Infinity];
+        plasterTimeLeft = config.PLASTER_DRY_LIMIT;
+        if (level === 2) {
+          mosaicParts.forEach((part, index) => { part.splitLane = index % 2; });
+          for (let splitLane = 0; splitLane < 2; splitLane++) {
+            const partIndex = splitLane;
+            splitActiveParts[splitLane] = mosaicParts[partIndex] || null;
+            splitNextPartIndices[splitLane] = partIndex + 2;
+            splitPlasterTimers[splitLane] = splitActiveParts[splitLane] ? config.PLASTER_DRY_LIMIT : null;
+          }
+          currentTarget = splitActiveParts[0].width;
+          plasterTimeLeft = splitPlasterTimers[0];
+        } else {
+          currentTarget = partWidths[0];
+        }
         sortedParts = [];
         movingParts = [];
-        currentTarget = partWidths[0]; dry = 0; noise = 0; alerts = 0; noiseAlertActive = false;
+        dry = 0; noise = 0; alerts = 0; noiseAlertActive = false;
         caliperDrag = null; caliperWheelRemainder = 0;
         lastAdjustAt = -Infinity; playerX = 112; exiting = false; exitProgress = 0; measurementResult = "";
         caliperVisual = caliper;
@@ -327,7 +371,9 @@
         ui.primary.textContent = "Begin Shift";
         ui.secondary.hidden = true;
         ui.overlay.hidden = true;
-        ui.hint.textContent = `Drag/wheel caliper · click crossbar to sort · arrows/+− adjust · A/D move · E exit · P/Esc pause`;
+        ui.hint.textContent = level === 2
+          ? "Select Split A/B · adjust its caliper · Space sorts that part · finish both queues, then reach the exit"
+          : "Drag/wheel caliper · click crossbar to sort · arrows/+− adjust · A/D move · E exit · P/Esc pause";
         syncHud();
       }
       function showLoss(reason) {
@@ -479,10 +525,14 @@
         if (next === caliper) return;
         measurementResult = "";
         caliper = next;
+        if (level === 2) splitCalipers[activeSplitLane] = caliper;
         playAdjustmentSound();
         dry = settings.dryTime;
-        const quick = elapsed - lastAdjustAt < settings.quickWindow;
+        if (level === 2) splitDry[activeSplitLane] = dry;
+        const previousAdjustAt = level === 2 ? splitLastAdjustAt[activeSplitLane] : lastAdjustAt;
+        const quick = elapsed - previousAdjustAt < settings.quickWindow;
         lastAdjustAt = elapsed;
+        if (level === 2) splitLastAdjustAt[activeSplitLane] = elapsed;
         noise = Math.min(100, noise + settings.noise);
         const wrong = !getMeasurement().withinTolerance;
         alertSentries(quick ? "fast" : wrong ? "wrong" : "sound");
@@ -493,35 +543,59 @@
       function lockPart() {
         if (caliperDrag) cancelCaliperDrag();
         if (state !== "playing" || sorted >= settings.parts) return;
+        const part = level === 2 ? splitActiveParts[activeSplitLane] : mosaicParts[sorted];
+        if (!part) return;
         sortAttempts++;
         const measurement = getMeasurement();
+        const calibratedWidth = caliper;
         playSortSound(measurement.withinTolerance);
         if (measurement.withinTolerance) {
           score += 10;
-          const part = mosaicParts[sorted];
           const laneIndex = SORT_LANES.findIndex((lane) => part.width >= lane.min && part.width <= lane.max);
           if (laneIndex < 0) throw new RangeError(`No sorting lane accepts mosaic width ${part.width}.`);
-          const slotIndex = findLaneSlot(part, laneIndex);
+          const slotIndex = findLaneSlot(part, laneIndex, level === 2 ? activeSplitLane : null);
           part.laneIndex = laneIndex;
           part.slotIndex = slotIndex;
           movingParts.push(createPartTransfer(part, laneIndex, slotIndex));
           sortedParts.push(part);
           sorted++;
-          plasterTimeLeft = sorted < settings.parts ? config.PLASTER_DRY_LIMIT : null;
+          if (level === 2) {
+            const completedSplit = activeSplitLane;
+            splitActiveParts[completedSplit] = mosaicParts[splitNextPartIndices[completedSplit]] || null;
+            splitNextPartIndices[completedSplit] += 2;
+            splitPlasterTimers[completedSplit] = splitActiveParts[completedSplit]
+              ? config.PLASTER_DRY_LIMIT
+              : null;
+            if (!splitActiveParts[activeSplitLane] && splitActiveParts[1 - activeSplitLane]) {
+              activeSplitLane = 1 - activeSplitLane;
+            }
+            if (splitActiveParts[activeSplitLane]) {
+              currentTarget = splitActiveParts[activeSplitLane].width;
+              caliper = splitCalipers[activeSplitLane];
+              dry = splitDry[activeSplitLane];
+              plasterTimeLeft = splitPlasterTimers[activeSplitLane];
+            } else {
+              currentTarget = part.width;
+              plasterTimeLeft = null;
+            }
+          } else {
+            plasterTimeLeft = sorted < settings.parts ? config.PLASTER_DRY_LIMIT : null;
+            if (sorted < settings.parts) currentTarget = partWidths[sorted];
+          }
           noise = Math.max(0, noise - 8);
-          measurementResult = `Correct — ${part.width}-unit mosaic sorted with a ${caliper}-unit caliper (${measurement.minimum}–${measurement.maximum} allowed). +10 points.`;
+          const splitLabel = level === 2 ? ` on Split ${part.splitLane === 0 ? "A" : "B"}` : "";
+          measurementResult = `Correct — ${part.width}-unit mosaic sorted${splitLabel} with a ${calibratedWidth}-unit caliper (${measurement.minimum}–${measurement.maximum} allowed). +10 points.`;
           setMessage("CORRECT — MOSAIC SET  +10", 1.0);
           burst(200, 307, "#d5a548");
-          if (sorted < settings.parts) {
-            currentTarget = partWidths[sorted];
-          } else {
+          if (sorted >= settings.parts) {
             setMessage("ALL MOSAICS SORTED — REACH THE EXIT", 2);
             ui.hint.textContent = "All mosaics sorted! Press E or click the glowing exit at the far right.";
           }
         } else {
           alertSentries("wrong");
           const direction = measurement.adjustment > 0 ? "wider" : "narrower";
-          measurementResult = `Incorrect — caliper ${caliper} is outside ${measurement.minimum}–${measurement.maximum} units; move ${Math.abs(measurement.adjustment)} unit${Math.abs(measurement.adjustment) === 1 ? "" : "s"} ${direction}.`;
+          const splitLabel = level === 2 ? ` on Split ${part.splitLane === 0 ? "A" : "B"}` : "";
+          measurementResult = `Incorrect${splitLabel} — caliper ${caliper} is outside ${measurement.minimum}–${measurement.maximum} units; move ${Math.abs(measurement.adjustment)} unit${Math.abs(measurement.adjustment) === 1 ? "" : "s"} ${direction}.`;
           setMessage(`INCORRECT — CALIPER ${caliper}; RANGE ${measurement.minimum}–${measurement.maximum}`, 1.4);
         }
         updateNoiseDetection();
@@ -558,7 +632,22 @@
         if (state !== "playing") return;
         timeLeft -= dt;
         if (endAfterUpdate()) return;
-        if (plasterTimeLeft !== null) {
+        if (level === 2) {
+          for (let splitLane = 0; splitLane < 2; splitLane++) {
+            if (splitPlasterTimers[splitLane] === null) continue;
+            splitPlasterTimers[splitLane] = Math.max(0, splitPlasterTimers[splitLane] - dt);
+            if (splitPlasterTimers[splitLane] === 0) {
+              activeSplitLane = splitLane;
+              if (splitActiveParts[splitLane]) currentTarget = splitActiveParts[splitLane].width;
+              caliper = splitCalipers[splitLane];
+              dry = splitDry[splitLane];
+              plasterTimeLeft = 0;
+              showLoss(`The plaster dried on Split ${splitLane === 0 ? "A" : "B"} before its mosaic was sorted.`);
+              return;
+            }
+          }
+          plasterTimeLeft = splitPlasterTimers[activeSplitLane];
+        } else if (plasterTimeLeft !== null) {
           plasterTimeLeft = Math.max(0, plasterTimeLeft - dt);
           if (plasterTimeLeft === 0) {
             showLoss("The plaster dried before you could sort the mosaic.");
@@ -566,7 +655,14 @@
           }
         }
         updatePartTransfers(dt);
-        dry = Math.max(0, dry - dt);
+        if (level === 2) {
+          for (let splitLane = 0; splitLane < 2; splitLane++) {
+            splitDry[splitLane] = Math.max(0, splitDry[splitLane] - dt);
+          }
+          dry = splitDry[activeSplitLane];
+        } else {
+          dry = Math.max(0, dry - dt);
+        }
         noise = Math.max(0, noise - 6 * dt);
         updateNoiseDetection();
         if (exiting) {
@@ -637,7 +733,8 @@
           state, level, settings, score, best, timeLeft, sorted, caliper: displayedCaliper, dry,
           noise, alerts, noiseWarning: getNoiseWarning(), elapsed, message, messageTime, particles, sentries,
           playerX, playerVelocity, currentTarget,
-          currentPart: mosaicParts[sorted], nextPart: mosaicParts[sorted + 1], sortedParts, movingParts
+          currentPart: mosaicParts[sorted], nextPart: mosaicParts[sorted + 1],
+          activeParts: splitActiveParts, activeSplitLane, splitPlasterTimers, sortedParts, movingParts
         });
       }
       function frame(now) {
@@ -773,6 +870,8 @@
       ui.primary.textContent = `Begin Level ${selectedLevel}`;
       ui.levelOne.addEventListener("click", () => selectLevel(1));
       ui.levelTwo.addEventListener("click", () => selectLevel(2));
+      ui.splitA.addEventListener("click", () => selectSplitLane(0));
+      ui.splitB.addEventListener("click", () => selectSplitLane(1));
       ui.secondary.addEventListener("click", () => {
         if (state === "loss") { startRun(); return; }
         if (state === "win" && level === LAST_LEVEL) {

@@ -74,6 +74,15 @@
         <button type="button" class="caliper-step" id="caliper-plus" aria-label="Increase caliper width" aria-keyshortcuts="ArrowRight ArrowUp">+</button>
         <output class="width-readout" id="width-value" for="width">14 units</output>
       </div>
+      <div class="split-selector" id="split-selector" role="group" aria-label="Choose a Level 2 sorting split" hidden>
+        <span class="split-selector-label">Select a mosaic to calibrate:</span>
+        <button type="button" class="split-lane-button" id="split-a" aria-pressed="true">
+          <strong>Split A</strong><span id="split-a-target">Waiting</span>
+        </button>
+        <button type="button" class="split-lane-button" id="split-b" aria-pressed="false">
+          <strong>Split B</strong><span id="split-b-target">Waiting</span>
+        </button>
+      </div>
       <output class="measurement-status" id="measurement-status" aria-live="polite" aria-atomic="true">
         <strong id="measurement-feedback">Waiting for the next mosaic.</strong>
         <span id="measurement-details"></span>

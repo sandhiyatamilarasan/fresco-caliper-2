@@ -69,9 +69,9 @@ window.FrescoConfig = Object.freeze({
         height: this.tileHeight
       };
     },
-    getTransferBounds(part, laneIndex, slotIndex, progress) {
+    getTransferBounds(part, laneIndex, slotIndex, progress, sourceX = this.sourceX) {
       const target = this.getTileBounds(laneIndex, slotIndex, part.width);
-      const startX = this.sourceX;
+      const startX = sourceX;
       const startY = this.sourceY + part.height / 2;
       const targetX = target.x + target.width / 2;
       const targetY = target.y + target.height / 2;

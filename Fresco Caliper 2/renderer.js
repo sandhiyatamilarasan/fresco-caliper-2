@@ -47,7 +47,8 @@ window.FrescoRenderer = (() => {
 
       state.sentries.forEach((guard, index) => this.drawGuard(guard, index));
       this.drawPlayer(state.playerX, state.playerVelocity, state.elapsed);
-      if (state.sorted < state.settings.parts) this.drawMosaic(state);
+      if (state.level === 2) this.drawLevelTwoMosaics(state);
+      else if (state.sorted < state.settings.parts) this.drawMosaic(state);
       this.drawLevelTwoTargets(state);
       this.drawMovingMosaics(state);
       this.drawCaliper(state);
@@ -394,20 +395,24 @@ window.FrescoRenderer = (() => {
             ctx.lineTo(x + laneWidth, dividerY);
           }
           ctx.stroke();
-          ctx.fillStyle = "#f1dfb8";
-          ctx.font = "bold 9px system-ui";
+          ctx.fillStyle = "#553827";
+          ctx.font = "bold 8px system-ui";
           ctx.textAlign = "center";
-          ctx.fillText("A", x + laneWidth / 2 - layout.columnStep / 2, 414);
-          ctx.fillText("B", x + laneWidth / 2 + layout.columnStep / 2, 414);
+          ctx.fillText("A", x + laneWidth / 2 - layout.columnStep / 2, 394);
+          ctx.fillText("B", x + laneWidth / 2 + layout.columnStep / 2, 394);
           ctx.restore();
         }
 
         ctx.fillStyle = beginner ? "#3f352a" : "#553827";
         ctx.textAlign = "center";
-        ctx.font = beginner ? "bold 11px system-ui" : "bold 10px system-ui";
-        ctx.fillText(beginner
-          ? `${lane.min}–${lane.max} units (${laneParts.length})`
-          : `${lane.min}–${lane.max} units · ${laneParts.length}`, x + laneWidth / 2, 387);
+        ctx.font = beginner ? "bold 11px system-ui" : levelTwo ? "bold 9px system-ui" : "bold 10px system-ui";
+        ctx.fillText(
+          beginner
+            ? `${lane.min}–${lane.max} units (${laneParts.length})`
+            : `${lane.min}–${lane.max} units · ${laneParts.length}`,
+          x + laneWidth / 2,
+          levelTwo ? 378 : 387
+        );
 
         if (laneParts.length === 0) {
           ctx.fillStyle = beginner ? "rgba(66,57,44,.68)" : "rgba(239,220,175,.72)";
@@ -464,24 +469,42 @@ window.FrescoRenderer = (() => {
       ctx.textAlign = "left";
     }
 
+    drawLevelTwoMosaics(state) {
+      const ctx = this.ctx, layout = this.laneLayout;
+      state.activeParts.forEach((part, splitLane) => {
+        if (!part || state.movingParts.some((transfer) => transfer.part.splitLane === splitLane && transfer.progress < .18)) return;
+        const sourceX = layout.sourceX + (splitLane === 0 ? -90 : 90);
+        const width = part.width * 8;
+        const x = sourceX - width / 2;
+        const y = layout.sourceY;
+        this.drawTile(part, x, y, width, part.height);
+        ctx.fillStyle = "#38291e";
+        ctx.font = "bold 11px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(`SPLIT ${splitLane === 0 ? "A" : "B"} · ${part.width} units`, sourceX, y + part.height + 16);
+      });
+      ctx.textAlign = "left";
+    }
+
     drawLevelTwoTargets(state) {
       if (state.level !== 2 || state.sorted >= state.settings.parts) return;
       const ctx = this.ctx;
       const targets = [
-        { label: "CURRENT TARGET", part: state.currentPart, x: 700, fill: "#f0dfbb", border: "#8b633d" },
-        { label: "NEXT TARGET", part: state.nextPart, x: 812, fill: "#d8e1d6", border: "#58716a" }
+        { label: "SPLIT A", part: state.activeParts[0], splitLane: 0, x: 700, fill: "#f0dfbb", border: "#8b633d" },
+        { label: "SPLIT B", part: state.activeParts[1], splitLane: 1, x: 812, fill: "#d8e1d6", border: "#58716a" }
       ];
 
       ctx.save();
       for (const target of targets) {
-        this.roundedRect(target.x, 86, 104, 76, 6, target.fill, target.border);
+        const selected = target.splitLane === state.activeSplitLane;
+        this.roundedRect(target.x, 86, 104, 76, 6, selected ? "#f2dfb6" : target.fill, selected ? "#9d4f32" : target.border);
         ctx.fillStyle = "#493a2a";
         ctx.font = "bold 9px system-ui";
         ctx.textAlign = "center";
-        ctx.fillText(target.label, target.x + 52, 102);
+        ctx.fillText(selected ? `${target.label} · SELECTED` : target.label, target.x + 52, 102);
         if (!target.part) {
           ctx.font = "11px system-ui";
-          ctx.fillText("No next part", target.x + 52, 130);
+          ctx.fillText("QUEUE COMPLETE", target.x + 52, 130);
           continue;
         }
 
@@ -491,7 +514,10 @@ window.FrescoRenderer = (() => {
         ctx.font = "bold 17px Georgia";
         ctx.fillText(`${target.part.width} units`, target.x + 52, 125);
         ctx.font = "10px system-ui";
-        ctx.fillText(lane ? `Lane ${lane.min}–${lane.max}` : "No matching lane", target.x + 52, 146);
+        ctx.fillText(lane ? `Target lane ${lane.min}–${lane.max}` : "No matching lane", target.x + 52, 146);
+        const remaining = Math.ceil(state.splitPlasterTimers[target.splitLane]);
+        ctx.font = "bold 9px system-ui";
+        ctx.fillText(`Plaster ${remaining}s`, target.x + 52, 158);
       }
       ctx.restore();
     }
@@ -501,7 +527,7 @@ window.FrescoRenderer = (() => {
       for (const transfer of state.movingParts) {
         const { part, laneIndex, slotIndex, progress } = transfer;
         if (transfer.delay > 0 || progress === 0) continue;
-        const bounds = layout.getTransferBounds(part, laneIndex, slotIndex, progress);
+        const bounds = layout.getTransferBounds(part, laneIndex, slotIndex, progress, transfer.sourceX);
         this.drawTile(part, bounds.x, bounds.y, bounds.width, bounds.height, String(part.width));
       }
     }
