@@ -331,7 +331,7 @@
         syncHud();
       }
       function showLoss(reason) {
-        if (state === "win" || state === "complete" || state === "loss" || state === "transition") return;
+        if (state === "win" || state === "complete" || state === "level1complete" || state === "loss" || state === "transition") return;
         playOutcomeSound(false);
         state = "loss";
         exiting = false;
@@ -375,12 +375,21 @@
         playOutcomeSound(true);
         score += Math.max(0, Math.floor(timeLeft)) * 2;
         saveBest();
-        if (level < SELECTABLE_LAST_LEVEL && unlockedLevel < level + 1) {
-          unlockedLevel = level + 1;
-          saveUnlockedLevel();
-          ui.setLevelSelection(unlockedLevel, selectedLevel);
-        }
-        if (level === LAST_LEVEL) {
+        if (level === 1) {
+          state = "level1complete";
+          ui.overlay.dataset.outcome = "victory";
+          ui.eyebrow.textContent = "✦ First Fresco Complete ✦";
+          ui.title.textContent = "Level 1 Complete!";
+          ui.lead.textContent = unlockedLevel < 2
+            ? "Excellent work! Your mosaics are sorted and Level 2 is ready to unlock."
+            : "Excellent work! Your mosaics are sorted. Continue to Level 2 or replay it later.";
+          ui.instructions.hidden = true;
+          ui.levelSelect.hidden = true;
+          setOutcomeSummary();
+          ui.primary.hidden = false;
+          ui.primary.textContent = unlockedLevel < 2 ? "Unlock Level 2" : "Continue to Level 2";
+          ui.secondary.hidden = true;
+        } else if (level === LAST_LEVEL) {
           state = "win";
           ui.overlay.dataset.outcome = "victory";
           ui.eyebrow.textContent = "✦ Workshop Complete ✦";
@@ -747,6 +756,16 @@
         activateAudio();
         if (state === "paused") { showPause(); return; }
         if (state === "loss") { restartCurrentLevel(); return; }
+        if (state === "level1complete") {
+          if (unlockedLevel < 2) {
+            unlockedLevel = 2;
+            saveUnlockedLevel();
+          }
+          selectedLevel = 2;
+          ui.setLevelSelection(unlockedLevel, selectedLevel);
+          loadLevel(2);
+          return;
+        }
         if (state === "title") { startRun(selectedLevel); return; }
         if (state === "win" || state === "complete") startRun();
       });
@@ -834,7 +853,7 @@
         } else if (key === "p" || event.key === "Escape") {
           event.preventDefault();
           if (!event.repeat && ["playing", "paused"].includes(state)) showPause();
-        } else if (event.key === "Enter" && ["title", "paused", "win", "complete", "loss", "timeup"].includes(state)) {
+        } else if (event.key === "Enter" && ["title", "paused", "win", "complete", "level1complete", "loss", "timeup"].includes(state)) {
           event.preventDefault();
           if (!event.repeat) ui.primary.click();
         }
